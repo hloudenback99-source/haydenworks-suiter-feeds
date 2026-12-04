@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suiter Stays Feeds</title>
+<meta name="description" content="Your Suiter Stays profile, verification, and community home.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --coral:#F04452; --ink:#202B2D; --porcelain:#F7F6F1; --mint:#63D2B6;
+    --sea:#DDF3EC; --sand:#D7C5A8; --card:#ffffff;
+    --muted:rgba(32,43,45,.62); --line:rgba(32,43,45,.10);
+    --shadow:0 12px 32px rgba(32,43,45,.10);
+    --radius:22px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:var(--porcelain); color:var(--ink);
+    min-height:100dvh;
+  }
+  h1,h2,h3,.display{font-family:Montserrat,Inter,ui-sans-serif,sans-serif;font-weight:600;letter-spacing:.01em}
+  button{font:inherit;cursor:pointer}
+  input{font:inherit}
+  .screen{display:none;min-height:100dvh;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px 40px}
+  .screen.active{display:flex}
+  .wrap{width:100%;max-width:430px;margin:0 auto}
+  .topbar{width:100%;max-width:430px;display:flex;align-items:center;gap:10px;margin-bottom:18px}
+  .backbtn{border:1px solid var(--line);background:var(--card);border-radius:999px;width:40px;height:40px;font-size:18px;line-height:1;color:var(--ink)}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo .word{font-family:Montserrat,sans-serif;font-weight:700;font-size:20px}
+  .logo .word em{font-style:normal;color:var(--coral)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+  .center{text-align:center}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .btn{display:block;width:100%;border:none;border-radius:999px;padding:15px 20px;font-weight:600;font-size:16px;background:var(--coral);color:#fff;box-shadow:0 8px 20px rgba(240,68,82,.28)}
+  .btn.secondary{background:var(--sea);color:var(--ink);box-shadow:none}
+  .btn.ghost{background:transparent;color:var(--ink);box-shadow:none;border:1px solid var(--line)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .stack{display:flex;flex-direction:column;gap:12px}
+  .rolecard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .rolecard .glyph{width:48px;height:48px;border-radius:16px;background:var(--sea);display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto}
+  .rolecard b{display:block;font-family:Montserrat,sans-serif;font-size:17px}
+  .rolecard span{color:var(--muted);font-size:13px}
+  label.f{display:block;margin:14px 0 6px;font-size:13px;font-weight:600}
+  input.f{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:16px}
+  .dots{display:flex;gap:7px;justify-content:center;margin:18px 0 4px}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--sand);display:block}
+  .dots i.on{background:var(--coral)}
+  .dots i.done{background:var(--mint)}
+  .choice{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);font-size:16px}
+  .choice small{display:block;color:var(--muted);margin-top:4px;font-size:13px}
+  .avatar{width:72px;height:72px;border-radius:50%;background:var(--coral);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Montserrat,sans-serif;font-weight:700;font-size:28px;margin:0 auto}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .chip{background:var(--sea);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;text-transform:capitalize}
+  .chip.pending{background:#fdf1e3}
+  .menuitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow)}
+  .menuitem b{font-family:Montserrat,sans-serif;font-size:15px;display:block}
+  .menuitem span{color:var(--muted);font-size:13px}
+  .menuitem .chev{margin-left:auto;color:var(--muted);font-size:18px}
+  .bar{height:12px;border-radius:999px;background:var(--sea);overflow:hidden;display:flex}
+  .bar i{display:block;height:100%;background:var(--coral)}
+  .bar i.b{background:var(--mint)}
+  .trait{margin:16px 0}
+  .trait .lbl{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
+  .pill{display:inline-block;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;background:var(--sea)}
+  .pill.passed{background:var(--sea)}
+  .pill.pending{background:#fdf1e3}
+  .pill.failed{background:#fde3e5}
+  .pill.not_started{background:#eee9df}
+  .checkrow{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .checkrow:last-child{border-bottom:none}
+  .empty{padding:26px 10px;text-align:center;color:var(--muted)}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:var(--ink);color:#fff;border-radius:999px;padding:11px 18px;font-size:14px;display:none;max-width:90vw;text-align:center;z-index:50}
+  .score{font-family:Montserrat,sans-serif;font-size:44px;font-weight:700;color:var(--coral);line-height:1}
+  a{color:var(--coral)}
+</style>
+</head>
+<body>
+
+<!-- Screen: role select (account type comes first, before any details) -->
+<section class="screen" id="scr-role">
+  <div class="wrap">
+    <div class="logo" style="justify-content:center;margin-bottom:8px">
+      <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42S6 30.6 6 17.9C6 11.6 10.9 7 16.6 7c3 0 5.7 1.3 7.4 3.4C25.7 8.3 28.4 7 31.4 7 37.1 7 42 11.6 42 17.9 42 30.6 24 42 24 42Z" fill="#FF0000"/><path d="M17 27.5 24 20l7 7.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 26v6h8v-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="word">Suiter <em>Stays</em></span>
+    </div>
+    <h1 class="center" style="font-size:26px;margin:10px 0 6px">Welcome to Suiter Stays</h1>
+    <p class="center muted" style="margin:0 0 22px">One quick question before anything else.<br>Who are you joining as?</p>
+    <div class="stack" id="role-list"></div>
+    <p class="center small muted" style="margin-top:20px">Already have an account? <a href="#" id="goto-login">Log in</a></p>
+    <p class="center small muted" id="mode-note" style="margin-top:6px"></p>
+  </div>
+</section>
+
+<!-- Screen: signup -->
+<section class="screen" id="scr-signup">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-role" aria-label="Back">&#8592;</button></div>
+    <div class="card">
+      <h2 style="margin:0 0 4px" id="signup-title">Create your account</h2>
+      <p class="muted small" style="margin:0">One account works on every Suiter Stays surface: Stays, Hosts, Feeds, Cleans, and Studio.</p>
+      <label class="f" for="su-name">Your name</label>
+      <input class="f" id="su-name" autocomplete="name" placeholder="Full name">
+      <label class="f" for="su-email">Email</label>
+      <input class="f" id="su-email" type="email" autocomplete="email" placeholder="you@example.com">
+      <label class="f" for="su-pass">Password</label>
+      <input class="f" id="su-pass" type="password" autocomplete="new-password" placeholder="Choose a password">
+      <div style="height:18px"></div>
+      <button class="btn" id="su-go">Create account</button>
+      <p class="small muted center" style="margin:14px 0 0">We will ask you to verify your identity next. It is how everyone here stays trustworthy.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Screen: login -->
+<section class="screen" id="scr-login">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-role" aria-label="Back">&#8592;</button></div>
+    <div class="card">
+      <h2 style="margin:0 0 4px">Welcome back</h2>
+      <p class="muted small" style="margin:0">Log in with the same email and password you use on every Suiter Stays surface.</p>
+      <label class="f" for="li-email">Email</label>
+      <input class="f" id="li-email" type="email" autocomplete="email" placeholder="you@example.com">
+      <label class="f" for="li-pass">Password</label>
+      <input class="f" id="li-pass" type="password" autocomplete="current-password" placeholder="Your password">
+      <div style="height:18px"></div>
+      <button class="btn" id="li-go">Log in</button>
+    </div>
+  </div>
+</section>
+
+<!-- Screen: profile hub -->
+<section class="screen" id="scr-hub" style="justify-content:flex-start">
+  <div class="wrap">
+    <div class="card center">
+      <div class="avatar" id="hub-initial">S</div>
+      <h2 style="margin:12px 0 2px" id="hub-name">Your name</h2>
+      <p class="muted small" style="margin:0" id="hub-loc">Feeds profile</p>
+      <div class="chips" id="hub-roles"></div>
+      <div id="hub-rating" style="margin-top:14px"></div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="stack" id="hub-menu"></div>
+    <div style="height:14px"></div>
+    <button class="btn ghost" id="logout">Log out</button>
+  </div>
+</section>
+
+<!-- Screen: setup intro -->
+<section class="screen" id="scr-setup-intro">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button></div>
+    <div class="card center">
+      <h2 style="margin:0 0 8px">The Suiter Standard Setup</h2>
+      <p class="muted" style="margin:0 0 6px">Six quick questions. No right answers.</p>
+      <p class="muted" style="margin:0">Your answers show hosts and guests what kind of <span id="setup-role-word">guest</span> you are, so everyone knows what to expect. It takes about a minute.</p>
+      <div style="height:18px"></div>
+      <button class="btn" id="setup-start">Start the Setup</button>
+    </div>
+  </div>
+</section>
+
+<!-- Screen: setup question -->
+<section class="screen" id="scr-setup-q">
+  <div class="wrap">
+    <div class="dots" id="setup-dots"></div>
+    <h2 class="center" style="font-size:21px;margin:8px 0 20px" id="q-text">Question</h2>
+    <div class="stack">
+      <button class="choice" id="q-a"></button>
+      <button class="choice" id="q-mid">Somewhere in between<small>Honestly, a bit of both</small></button>
+      <button class="choice" id="q-b"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Screen: setup result -->
+<section class="screen" id="scr-setup-result">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button></div>
+    <div class="card">
+      <h2 class="center" style="margin:0 0 4px">Your style, on the record</h2>
+      <p class="muted small center" style="margin:0">This lives on your profile. It describes your style only. It never blocks a booking.</p>
+      <div id="result-traits"></div>
+      <div class="center" style="margin-top:10px">
+        <div class="score" id="result-rating">0</div>
+        <p class="muted small" style="margin:4px 0 0">Overall platform rating from your Setup</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Screen: verification -->
+<section class="screen" id="scr-verify" style="justify-content:flex-start">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Verification</h2></div>
+    <div class="card" id="verify-body"></div>
+  </div>
+</section>
+
+<!-- Screen: generic hub detail (achievements, certificates, reviews, listings) -->
+<section class="screen" id="scr-detail" style="justify-content:flex-start">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px" id="detail-title">Detail</h2></div>
+    <div class="card" id="detail-body"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* Suiter Stays Feeds shell, Phase 1.
+   Live mode: when DEPLOY below carries the project URL and publishable
+   key (set at deploy time, never a secret), the shell signs in through
+   Supabase Auth and talks to the suiter-stays Edge function.
+   Fixture mode: with no deploy config, the shell runs on built-in
+   fixture data shaped exactly like the function responses, so the
+   whole flow can be reviewed offline. */
+const DEPLOY = { supabaseUrl: "https://fafowzslfscgtahqokpu.supabase.co", supabaseAnonKey: "sb_publishable_PNEFTDNzwf0b5Waecour_w_GMhFV12t" };
+
+const ROLES = [
+  { key: "guest", glyph: "&#127968;", title: "Guest", blurb: "Book stays and experiences" },
+  { key: "host", glyph: "&#128273;", title: "Host", blurb: "List places and welcome guests" },
+  { key: "cleaner", glyph: "&#129529;", title: "Cleaner", blurb: "Take cleans and build your record" },
+  { key: "taste", glyph: "&#127829;", title: "Taste", blurb: "Offer a local service or experience" },
+];
+
+const QUESTIONS = {
+  guest: [
+    { ref: "g_comm_1", trait: "communication", text: "Your host sends a friendly hello before your trip.", a: "Love it. I write back right away.", b: "Nice, but I keep messages to a minimum." },
+    { ref: "g_comm_2", trait: "communication", text: "During a stay, you message your host...", a: "Whenever something comes up, big or small", b: "Only if something is actually wrong" },
+    { ref: "g_clean_1", trait: "cleanup", text: "Checkout morning. The place is...", a: "Tidy, like I was barely there", b: "Lived in. That is what the cleaning fee is for" },
+    { ref: "g_clean_2", trait: "cleanup", text: "Dishes you used during the stay...", a: "Washed and put away", b: "Rinsed and stacked in the sink" },
+    { ref: "g_flex_1", trait: "flexibility", text: "Check-in runs half an hour late.", a: "No stress, plans bend", b: "Frustrating, I planned around that time" },
+    { ref: "g_flex_2", trait: "flexibility", text: "The house rules are...", a: "Happy to follow them closely", b: "Guidelines. Common sense covers the rest" },
+  ],
+  host: [
+    { ref: "h_hosp_1", trait: "hospitality", text: "A guest books your place. First thought?", a: "How do I make their stay special?", b: "Good, the calendar is filling up" },
+    { ref: "h_hosp_2", trait: "hospitality", text: "A small welcome touch for guests...", a: "Always. It is part of the experience", b: "For longer stays, maybe" },
+    { ref: "h_comm_1", trait: "communication", text: "While guests are in house, you...", a: "Check in and stay available", b: "Leave them to it unless they reach out" },
+    { ref: "h_comm_2", trait: "communication", text: "Your guest messages are...", a: "Warm and personal", b: "Short and to the point" },
+    { ref: "h_flex_1", trait: "flexibility", text: "A guest asks for an early check-in.", a: "Make it work if I possibly can", b: "Times are times, they are in the listing" },
+    { ref: "h_flex_2", trait: "flexibility", text: "A guest breaks a glass.", a: "Part of hosting, forget it", b: "It goes on the damage claim" },
+  ],
+};
+const TRAIT_META = {
+  guest: {
+    communication: ["Communicative", "Private"],
+    cleanup: ["Cleanup-focused", "Low-fuss"],
+    flexibility: ["Easygoing", "Precise"],
+  },
+  host: {
+    hospitality: ["Guest-focused", "Host-focused"],
+    communication: ["Hands-on", "Hands-off"],
+    flexibility: ["Easygoing", "By-the-book"],
+  },
+};
+
+const state = {
+  live: Boolean(DEPLOY.supabaseUrl && DEPLOY.supabaseAnonKey),
+  token: null,
+  role: "guest",
+  me: null,
+  setup: { role: null, idx: 0, answers: {} },
+};
+
+const FIXTURE_ME = {
+  account: { id: "fixture", email: "you@example.com", phone: null, legal_name: null, account_status: "browsing", created_via_surface: "feeds" },
+  profile: { display_name: "Demo Guest", home_location: "Pensacola, FL" },
+  roles: [{ role: "guest", grant_status: "pending_verification" }],
+  verification: [{ role: "guest", grant_status: "pending_verification", score_pct: 25, hard_fail: false, level_achieved: 0,
+    levels: [
+      { level_number: 1, label: "Verified Guest", required_check_types: ["email", "phone", "id_document", "liveness_selfie"] },
+      { level_number: 2, label: "Screened Guest", required_check_types: ["email", "phone", "id_document", "liveness_selfie", "criminal_background", "sex_offender_registry"] },
+    ] }],
+  checks: [
+    { check_type: "email", status: "passed", provider: "system" },
+    { check_type: "phone", status: "not_started", provider: "persona" },
+    { check_type: "id_document", status: "not_started", provider: "persona" },
+    { check_type: "liveness_selfie", status: "not_started", provider: "persona" },
+    { check_type: "criminal_background", status: "not_started", provider: "checkr" },
+    { check_type: "sex_offender_registry", status: "not_started", provider: "checkr" },
+  ],
+  trait_scores: [],
+  overall_rating: null,
+  certifications: [],
+  reviews: { overall: null, by_role: {}, count: 0 },
+  achievements: [],
+  listings: [],
+};
+
+function $(id) { return document.getElementById(id); }
+function show(id) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = "none"; }, 3200);
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+async function authPost(path, body) {
+  const r = await fetch(DEPLOY.supabaseUrl + "/auth/v1" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: DEPLOY.supabaseAnonKey },
+    body: JSON.stringify(body),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.msg || data.error_description || "Sign-in failed");
+  return data;
+}
+async function fn(path, init) {
+  const r = await fetch(DEPLOY.supabaseUrl + "/functions/v1/suiter-stays" + path, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      apikey: DEPLOY.supabaseAnonKey,
+      Authorization: "Bearer " + state.token,
+      ...(init && init.headers ? init.headers : {}),
+    },
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+/* Role select */
+function renderRoles() {
+  $("role-list").innerHTML = ROLES.map((r) =>
+    '<button class="rolecard" data-role="' + r.key + '"><span class="glyph">' + r.glyph + '</span><span><b>' + r.title + '</b><span>' + r.blurb + "</span></span></button>"
+  ).join("");
+  document.querySelectorAll("[data-role]").forEach((el) => {
+    el.addEventListener("click", () => {
+      state.role = el.getAttribute("data-role");
+      $("signup-title").textContent = "Create your " + state.role + " account";
+      show("scr-signup");
+    });
+  });
+  $("mode-note").textContent = state.live ? "" : "Preview mode: explore the whole flow with sample data.";
+}
+
+/* Signup and login */
+async function doSignup() {
+  const name = $("su-name").value.trim();
+  const email = $("su-email").value.trim();
+  const pass = $("su-pass").value;
+  if (!email || !pass) { toast("Add your email and a password to continue."); return; }
+  if (!state.live) {
+    state.me = JSON.parse(JSON.stringify(FIXTURE_ME));
+    state.me.profile.display_name = name || "Demo Guest";
+    state.me.account.email = email;
+    state.me.roles = [{ role: state.role, grant_status: "pending_verification" }];
+    enterHub();
+    toast("Account created in preview mode.");
+    return;
+  }
+  try {
+    const s = await authPost("/signup", { email, password: pass, data: { display_name: name } });
+    state.token = s.access_token;
+    if (!state.token) { toast("Check your inbox to confirm your email, then log in."); show("scr-login"); return; }
+    await fn("/api/bootstrap", { method: "POST", body: JSON.stringify({ role: state.role, display_name: name, created_via_surface: "feeds" }) });
+    state.me = await fn("/api/me");
+    enterHub();
+  } catch (e) { toast(e.message); }
+}
+async function doLogin() {
+  const email = $("li-email").value.trim();
+  const pass = $("li-pass").value;
+  if (!email || !pass) { toast("Add your email and password."); return; }
+  if (!state.live) {
+    state.me = JSON.parse(JSON.stringify(FIXTURE_ME));
+    state.me.account.email = email;
+    enterHub();
+    return;
+  }
+  try {
+    const s = await authPost("/token?grant_type=password", { email, password: pass });
+    state.token = s.access_token;
+    state.me = await fn("/api/me");
+    enterHub();
+  } catch (e) { toast(e.message); }
+}
+
+/* Hub */
+function traitBar(t) {
+  const meta = (TRAIT_META[t.role] || {})[t.trait] || [t.trait, ""];
+  const a = t.pole_a_pct, b = t.pole_b_pct;
+  return '<div class="trait"><div class="lbl"><span>' + esc(meta[0]) + " " + a + '%</span><span>' + esc(meta[1]) + " " + b + '%</span></div>' +
+    '<div class="bar"><i style="width:' + a + '%"></i><i class="b" style="width:' + b + '%"></i></div></div>';
+}
+function enterHub() {
+  const me = state.me;
+  const name = (me.profile && me.profile.display_name) || me.account.email || "Suiter member";
+  $("hub-name").textContent = name;
+  $("hub-initial").textContent = (name.trim()[0] || "S").toUpperCase();
+  $("hub-loc").textContent = (me.profile && me.profile.home_location) || "Feeds profile";
+  $("hub-roles").innerHTML = me.roles.map((r) =>
+    '<span class="chip' + (r.grant_status === "active" ? "" : " pending") + '">' + esc(r.role) + "</span>"
+  ).join("");
+  $("hub-rating").innerHTML = me.overall_rating
+    ? '<div class="score">' + me.overall_rating.rating + '</div><p class="muted small" style="margin:2px 0 0">Overall platform rating</p>'
+    : "";
+  const hasSetupRole = me.roles.some((r) => r.role === "guest" || r.role === "host");
+  const items = [];
+  if (hasSetupRole) items.push({ key: "setup", glyph: "&#129514;", title: "Suiter Standard Setup", blurb: me.trait_scores.length ? "Your style is on your profile" : "Six quick questions, one minute" });
+  items.push({ key: "verify", glyph: "&#128737;", title: "Verification", blurb: "Your trust score and what is next" });
+  items.push({ key: "achievements", glyph: "&#127942;", title: "Achievements", blurb: me.achievements.length ? me.achievements.length + " earned" : "None yet, your first stay earns one" });
+  items.push({ key: "certificates", glyph: "&#128220;", title: "Certificates", blurb: me.certifications.length ? me.certifications.length + " on file" : "Training and certification records" });
+  items.push({ key: "reviews", glyph: "&#11088;", title: "Reviews", blurb: me.reviews.count ? me.reviews.count + " reviews" : "Reviews appear after completed stays and cleans" });
+  items.push({ key: "listings", glyph: "&#127968;", title: "My listings", blurb: me.listings.length ? me.listings.length + " listings" : "Listings you host appear here" });
+  $("hub-menu").innerHTML = items.map((i) =>
+    '<button class="menuitem" data-menu="' + i.key + '"><span style="font-size:22px">' + i.glyph + '</span><span><b>' + i.title + "</b><span>" + i.blurb + '</span></span><span class="chev">&#8250;</span></button>'
+  ).join("");
+  document.querySelectorAll("[data-menu]").forEach((el) => {
+    el.addEventListener("click", () => openMenu(el.getAttribute("data-menu")));
+  });
+  show("scr-hub");
+}
+function openMenu(key) {
+  const me = state.me;
+  if (key === "setup") {
+    const role = me.roles.some((r) => r.role === "host") && !me.roles.some((r) => r.role === "guest") ? "host" : "guest";
+    state.setup = { role, idx: 0, answers: {} };
+    $("setup-role-word").textContent = role;
+    show("scr-setup-intro");
+    return;
+  }
+  if (key === "verify") { renderVerify(); show("scr-verify"); return; }
+  const titles = { achievements: "Achievements", certificates: "Certificates", reviews: "Reviews", listings: "My listings" };
+  let body = "";
+  if (key === "achievements") {
+    body = me.achievements.length ? "" : '<div class="empty">No achievements yet.<br>Complete a stay, a clean, or a Suiter Standard lesson to earn your first.</div>';
+  } else if (key === "certificates") {
+    body = me.certifications.length
+      ? me.certifications.map((c) => '<div class="checkrow"><span style="flex:1"><b>' + esc(c.name) + "</b><br><span class='muted small'>" + esc(c.issuer || "") + '</span></span><span class="pill ' + esc(c.verification_status) + '">' + esc(c.verification_status) + "</span></div>").join("")
+      : '<div class="empty">No certificates yet.<br>Cleaners add certifications here, and verified ones show a verified badge on your profile.</div>';
+  } else if (key === "reviews") {
+    body = me.reviews.count
+      ? ""
+      : '<div class="empty">No reviews yet.<br>After a completed stay or clean, both sides review each other and the reviews land here, on every profile you hold.</div>';
+  } else if (key === "listings") {
+    body = me.listings.length
+      ? ""
+      : '<div class="empty">No listings yet.<br>When you host, each listing appears here, and tapping one opens the funnel you built for it in Studio.</div>';
+  }
+  $("detail-title").textContent = titles[key] || "Detail";
+  $("detail-body").innerHTML = body;
+  show("scr-detail");
+}
+
+/* Verification screen */
+const CHECK_LABEL = {
+  email: "Email verified", phone: "Phone verified", id_document: "Government photo ID",
+  liveness_selfie: "Selfie liveness match", criminal_background: "Criminal background check",
+  sex_offender_registry: "Sex offender registry", professional_licence: "Professional licence",
+  certification_document: "Certification documents", business_ein: "Business EIN check",
+  payout_identity: "Payout identity match",
+};
+function renderVerify() {
+  const me = state.me;
+  const v = me.verification[0];
+  if (!v) { $("verify-body").innerHTML = '<div class="empty">No verification on file yet.</div>'; return; }
+  const byType = {};
+  me.checks.forEach((c) => { byType[c.check_type] = c; });
+  const rows = (v.levels[v.levels.length - 1].required_check_types || []).map((t) => {
+    const c = byType[t] || { status: "not_started" };
+    return '<div class="checkrow"><span style="flex:1">' + esc(CHECK_LABEL[t] || t) + '</span><span class="pill ' + esc(c.status) + '">' + esc(c.status.replace(/_/g, " ")) + "</span></div>";
+  }).join("");
+  $("verify-body").innerHTML =
+    '<div class="center"><div class="score">' + v.score_pct + '%</div>' +
+    '<p class="muted small" style="margin:4px 0 0">Verification score for your ' + esc(v.role) + " role</p></div>" +
+    (v.hard_fail ? '<p class="center" style="color:var(--coral);font-weight:600">A hard fail is on this record. Some roles stay closed until it is resolved with our team.</p>' : "") +
+    '<p class="small muted">Current level: ' + (v.level_achieved ? esc(v.levels[v.level_achieved - 1].label) : "Not yet verified") + ". Higher levels unlock stays whose hosts ask for stronger verification. Upgrades are paid by the guest who wants them, and paying is its own signal that you take this seriously.</p>" +
+    rows;
+}
+
+/* Setup flow */
+function renderQuestion() {
+  const s = state.setup;
+  const qs = QUESTIONS[s.role];
+  const q = qs[s.idx];
+  $("setup-dots").innerHTML = qs.map((_, i) =>
+    "<i class='" + (i < s.idx ? "done" : i === s.idx ? "on" : "") + "'></i>"
+  ).join("");
+  $("q-text").textContent = q.text;
+  $("q-a").innerHTML = esc(q.a) + "<small>That is me</small>";
+  $("q-b").innerHTML = esc(q.b) + "<small>Closer to me</small>";
+}
+function answerSetup(value) {
+  const s = state.setup;
+  const qs = QUESTIONS[s.role];
+  s.answers[qs[s.idx].ref] = value;
+  s.idx += 1;
+  if (s.idx < qs.length) { renderQuestion(); return; }
+  finishSetup();
+}
+async function finishSetup() {
+  const s = state.setup;
+  const qs = QUESTIONS[s.role];
+  let traits;
+  if (state.live) {
+    try {
+      const res = await fn("/api/setup", {
+        method: "POST",
+        body: JSON.stringify({ role: s.role, answers: qs.map((q) => ({ question_ref: q.ref, value: s.answers[q.ref] })) }),
+      });
+      traits = res.trait_scores;
+      state.me = await fn("/api/me");
+      renderResult(s.role, traits, res.overall_rating);
+      return;
+    } catch (e) { toast(e.message); }
+  }
+  // Fixture mode computes the same blends locally.
+  const byTrait = {};
+  qs.forEach((q) => { (byTrait[q.trait] = byTrait[q.trait] || []).push(s.answers[q.ref]); });
+  traits = Object.keys(byTrait).map((trait) => {
+    const vals = byTrait[trait];
+    const poleB = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+    const meta = TRAIT_META[s.role][trait];
+    return { trait, role: s.role, pole_a: meta[0], pole_b: meta[1], pole_a_pct: 100 - poleB, pole_b_pct: poleB, source: "declared" };
+  });
+  const rating = Math.round(traits.reduce((a, t) => a + t.pole_a_pct, 0) / traits.length);
+  state.me.trait_scores = traits;
+  state.me.overall_rating = { rating, computed_at: new Date().toISOString() };
+  renderResult(s.role, traits, rating);
+}
+function renderResult(role, traits, rating) {
+  $("result-traits").innerHTML = traits.map((t) => traitBar({ ...t, role })).join("");
+  $("result-rating").textContent = rating;
+  show("scr-setup-result");
+}
+
+/* Wiring */
+document.querySelectorAll("[data-back]").forEach((el) => {
+  el.addEventListener("click", () => show(el.getAttribute("data-back")));
+});
+$("goto-login").addEventListener("click", (e) => { e.preventDefault(); show("scr-login"); });
+$("su-go").addEventListener("click", doSignup);
+$("li-go").addEventListener("click", doLogin);
+$("logout").addEventListener("click", () => { state.token = null; state.me = null; show("scr-role"); });
+$("setup-start").addEventListener("click", () => { renderQuestion(); show("scr-setup-q"); });
+$("q-a").addEventListener("click", () => answerSetup(10));
+$("q-mid").addEventListener("click", () => answerSetup(50));
+$("q-b").addEventListener("click", () => answerSetup(90));
+renderRoles();
+show("scr-role");
+</script>
+</body>
+</html>

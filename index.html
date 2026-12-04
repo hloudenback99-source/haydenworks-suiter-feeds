@@ -143,6 +143,17 @@
   .cal .cdot{display:flex;gap:2px;margin-top:3px}
   .cal .cdot i{width:5px;height:5px;border-radius:50%;background:var(--coral);display:block}
   .cal .cdot i.pub{background:var(--mint)}
+  .cal .cdot i.draft{background:var(--sand)}
+  /* Feeds navigation model (Hayden, 2026-12-04): the profile menu
+     is a side tab. It slides in over the current screen and dismisses
+     back to it; it is not a screen of its own. */
+  .scrim{position:fixed;inset:0;background:rgba(32,43,45,.42);z-index:55;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s linear .28s}
+  .scrim.open{opacity:1;visibility:visible;transition:opacity .28s ease}
+  .sidetab{position:fixed;top:0;left:0;bottom:0;width:min(86vw,360px);background:var(--porcelain);z-index:60;transform:translateX(-106%);transition:transform .28s ease;overflow-y:auto;padding:16px 16px 28px;box-shadow:0 0 44px rgba(32,43,45,.25)}
+  .sidetab.open{transform:translateX(0)}
+  @media (prefers-reduced-motion: reduce){
+    .sidetab,.scrim{transition:none}
+  }
   .actions{display:flex;gap:4px;border-top:1px solid var(--line);padding-top:8px}
   .act{flex:1;background:none;border:none;padding:8px 2px;font-size:13px;font-weight:600;color:var(--muted);border-radius:10px}
   .act.on{color:var(--coral)}
@@ -284,28 +295,32 @@
   </div>
 </section>
 
-<!-- Screen: profile hub -->
-<section class="screen" id="scr-hub" style="justify-content:flex-start">
-  <div class="wrap">
-    <div class="card center">
-      <div class="avatar clickable" id="hub-initial" title="View your profile">S</div>
-      <h2 style="margin:12px 0 2px" class="clickable" id="hub-name" title="View your profile">Your name</h2>
-      <div id="hub-official" style="margin:2px 0 4px"></div>
-      <p class="muted small" style="margin:0" id="hub-loc">Feeds profile</p>
-      <div class="chips" id="hub-roles"></div>
-      <div id="hub-rating" style="margin-top:14px"></div>
-    </div>
-    <div style="height:14px"></div>
-    <div class="stack" id="hub-menu"></div>
-    <div style="height:14px"></div>
-    <button class="btn ghost" id="logout">Log out</button>
+<!-- Side tab: the profile menu (Hayden's navigation model,
+     2026-12-04). A slide-in panel over the current screen, toggled
+     by the avatar on the home header. It is not a screen: opening it
+     never leaves the screen underneath, and choosing a destination
+     closes it. -->
+<div class="scrim" id="sidetab-scrim"></div>
+<aside class="sidetab" id="sidetab" aria-hidden="true" aria-label="Profile menu">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="backbtn" id="sidetab-close" aria-label="Close menu">&#10005;</button></div>
+  <div class="card center">
+    <div class="avatar clickable" id="hub-initial" title="View your profile">S</div>
+    <h2 style="margin:12px 0 2px" class="clickable" id="hub-name" title="View your profile">Your name</h2>
+    <div id="hub-official" style="margin:2px 0 4px"></div>
+    <p class="muted small" style="margin:0" id="hub-loc">Feeds profile</p>
+    <div class="chips" id="hub-roles"></div>
+    <div id="hub-rating" style="margin-top:14px"></div>
   </div>
-</section>
+  <div style="height:14px"></div>
+  <div class="stack" id="hub-menu"></div>
+  <div style="height:14px"></div>
+  <button class="btn ghost" id="logout">Log out</button>
+</aside>
 
 <!-- Screen: setup intro -->
 <section class="screen" id="scr-setup-intro">
   <div class="wrap">
-    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button></div>
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button></div>
     <div class="card center">
       <h2 style="margin:0 0 8px">The Suiter Standard Setup</h2>
       <p class="muted" style="margin:0 0 6px">Six quick questions. No right answers.</p>
@@ -332,7 +347,7 @@
 <!-- Screen: setup result -->
 <section class="screen" id="scr-setup-result">
   <div class="wrap">
-    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button></div>
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button></div>
     <div class="card">
       <h2 class="center" style="margin:0 0 4px">Your style, on the record</h2>
       <p class="muted small center" style="margin:0">This lives on your profile. It describes your style only. It never blocks a booking.</p>
@@ -348,7 +363,7 @@
 <!-- Screen: verification -->
 <section class="screen" id="scr-verify" style="justify-content:flex-start">
   <div class="wrap">
-    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Verification</h2></div>
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Verification</h2></div>
     <div class="card" id="verify-body"></div>
   </div>
 </section>
@@ -356,7 +371,7 @@
 <!-- Screen: generic hub detail (achievements, certificates, reviews, listings) -->
 <section class="screen" id="scr-detail" style="justify-content:flex-start">
   <div class="wrap">
-    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px" id="detail-title">Detail</h2></div>
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px" id="detail-title">Detail</h2></div>
     <div class="card" id="detail-body"></div>
   </div>
 </section>
@@ -394,7 +409,7 @@
      post notifications from them. -->
 <section class="screen" id="scr-family" style="justify-content:flex-start">
   <div class="wrap">
-    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Feeds Family</h2></div>
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Feeds Family</h2></div>
     <div class="card">
       <p class="muted small" style="margin:0 0 6px">Your family is your people on Feeds. The bell means their new posts come to you as notifications.</p>
       <div id="family-requests"></div>
@@ -424,7 +439,8 @@
     <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Profile</h2></div>
     <div class="card center" id="profile-card"></div>
     <!-- Owner-only: editing lives on the profile itself, exactly as
-         others see it. There is no separate settings screen. -->
+         others see it, behind the Edit profile button. There is no
+         separate settings screen. -->
     <div id="profile-edit-wrap" style="display:none">
       <div style="height:14px"></div>
       <div class="card">
@@ -455,7 +471,7 @@
      job: your content. -->
 <section class="screen" id="scr-content" style="justify-content:flex-start">
   <div class="wrap">
-    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Your content</h2></div>
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Your content</h2></div>
     <div class="card">
       <div style="display:flex;gap:8px;flex-wrap:wrap" id="content-tabs">
         <button class="minibtn ctab on" data-ctab="published">Published</button>
@@ -478,14 +494,24 @@
         <p class="small muted" style="margin:2px 0 0">Sweeter Updates is the official tag for general updates and brand posts. It is not a Vibe and never counts against the three.</p>
       </div>
       <p class="small muted" style="margin:2px 0 0">Tags are optional. They help the right people see your post. Up to three Vibes per post; there are no hashtags.</p>
-      <div id="mc-when-wrap">
+      <!-- Meta-style scheduling (2026-12-04): Post now or Schedule,
+           as two clear choices. Schedule opens the picker, with a
+           quick option and the chosen time stated in plain words
+           before anything saves. -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px" id="mc-modes">
+        <button type="button" class="minibtn ctab on" id="mc-mode-now">Post now</button>
+        <button type="button" class="minibtn ctab" id="mc-mode-sched">Schedule</button>
+      </div>
+      <div id="mc-when-wrap" style="display:none">
         <label class="f" for="mc-when">Schedule for</label>
         <input class="f" id="mc-when" type="datetime-local">
+        <div style="margin-top:8px"><button type="button" class="minibtn" id="mc-tomorrow">Tomorrow at this time</button></div>
+        <p class="small" id="mc-when-words" style="margin:8px 0 0;font-weight:600"></p>
       </div>
       <div style="height:18px"></div>
       <div class="stack">
         <button class="btn" id="mc-post-now">Post now</button>
-        <button class="btn secondary" id="mc-schedule">Schedule</button>
+        <button class="btn secondary" id="mc-schedule" style="display:none">Schedule</button>
         <button class="btn ghost" id="mc-draft">Save draft</button>
         <button class="btn ghost" id="mc-cancel-edit" style="display:none">Cancel edit</button>
       </div>
@@ -497,7 +523,7 @@
      Shown only when /api/me reports an active admin role grant. -->
 <section class="screen" id="scr-admin" style="justify-content:flex-start">
   <div class="wrap">
-    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Admin</h2></div>
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Admin</h2></div>
     <div class="card">
       <h3 style="margin:0 0 4px">Platform overview</h3>
       <p class="muted small" style="margin:0" id="admin-overview-note">Counts from the platform tables.</p>
@@ -523,7 +549,12 @@
     <div class="card">
       <h3 style="margin:0 0 4px">Content</h3>
       <p class="muted small" style="margin:0">The official profile posts on the strategy rotation, one post a day. Drafts publish only after approval, when their time comes.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px" id="admin-tabs">
+        <button class="minibtn ctab on" data-atab="list">List</button>
+        <button class="minibtn ctab" data-atab="calendar">Calendar</button>
+      </div>
       <div id="admin-content"></div>
+      <div id="admin-cal" style="display:none"></div>
       <label class="f" for="ct-body">New draft post</label>
       <textarea class="f" id="ct-body" rows="4" maxlength="2000" placeholder="Write it the platform way: prepared, precise, calm."></textarea>
       <label class="f">Vibe tags</label>
@@ -531,8 +562,22 @@
       <div class="vibepick"><button type="button" class="pick" id="ct-sweeter">Sweeter Updates</button></div>
       <p class="small muted" style="margin:2px 0 0">Sweeter Updates is the official tag for general updates and brand posts, for the official profile and admins only. It is not a Vibe and never counts against the three.</p>
       <p class="small muted" id="ct-vibe-note" style="margin:2px 0 0">Tags are optional. They help the right people see the post. Up to three Vibes per post; there are no hashtags.</p>
-      <label class="f" for="ct-when">Scheduled for</label>
-      <input class="f" id="ct-when" type="datetime-local">
+      <!-- Meta-style scheduling (2026-12-04): Post now or Schedule,
+           as two clear choices. Official posts keep the draft-first
+           rule either way: both choices save a draft, and the copy
+           says so. Schedule opens the picker, with a quick option
+           and the chosen time stated in plain words. -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px" id="ct-modes">
+        <button type="button" class="minibtn ctab" id="ct-mode-now">Post now</button>
+        <button type="button" class="minibtn ctab on" id="ct-mode-sched">Schedule</button>
+      </div>
+      <div id="ct-when-wrap">
+        <label class="f" for="ct-when">Scheduled for</label>
+        <input class="f" id="ct-when" type="datetime-local">
+        <div style="margin-top:8px"><button type="button" class="minibtn" id="ct-tomorrow">Tomorrow at this time</button></div>
+        <p class="small" id="ct-when-words" style="margin:8px 0 0;font-weight:600"></p>
+      </div>
+      <p class="small muted" id="ct-mode-note" style="margin:8px 0 0">Official posts publish only after approval. This saves a draft in the queue; it goes out after approval, when its time comes.</p>
       <div style="height:18px"></div>
       <button class="btn secondary" id="ct-create">Save draft</button>
       <div style="height:10px"></div>
@@ -603,7 +648,11 @@ const state = {
   family: null,
   notifications: null,
   profileView: null,
+  profileEditing: false,
   scheduled: null,
+  adminTab: "list",
+  adminCalMonth: null,
+  adminCalDay: null,
   content: null,
   contentTab: "published",
   calMonth: null,
@@ -925,7 +974,10 @@ async function doLogin() {
   } catch (e) { toast(e.message); }
 }
 
-/* Hub */
+/* Side tab: the profile menu as a slide-in panel (Hayden's
+   navigation model, 2026-12-04). fillHub populates the panel;
+   enterHub opens it over whatever screen is showing. Choosing a
+   destination closes it. The screen underneath never changes. */
 function officialBadge(isOfficial) {
   return isOfficial ? ' <span class="official-badge">&#10003; Official</span>' : "";
 }
@@ -935,7 +987,7 @@ function traitBar(t) {
   return '<div class="trait"><div class="lbl"><span>' + esc(meta[0]) + " " + a + '%</span><span>' + esc(meta[1]) + " " + b + '%</span></div>' +
     '<div class="bar"><i style="width:' + a + '%"></i><i class="b" style="width:' + b + '%"></i></div></div>';
 }
-function enterHub() {
+function fillHub() {
   const me = state.me;
   const name = (me.profile && me.profile.display_name) || me.account.email || "Suiter member";
   $("hub-name").textContent = name;
@@ -968,9 +1020,30 @@ function enterHub() {
   document.querySelectorAll("[data-menu]").forEach((el) => {
     el.addEventListener("click", () => openMenu(el.getAttribute("data-menu")));
   });
-  show("scr-hub");
+}
+function enterHub() {
+  fillHub();
+  openSideTab();
+}
+function openSideTab() {
+  $("sidetab").classList.add("open");
+  $("sidetab").setAttribute("aria-hidden", "false");
+  $("sidetab-scrim").classList.add("open");
+}
+function closeSideTab() {
+  $("sidetab").classList.remove("open");
+  $("sidetab").setAttribute("aria-hidden", "true");
+  $("sidetab-scrim").classList.remove("open");
+}
+function sideTabOpen() {
+  return $("sidetab").classList.contains("open");
+}
+function toggleSideTab() {
+  if (sideTabOpen()) { closeSideTab(); return; }
+  enterHub();
 }
 function openMenu(key) {
+  closeSideTab();
   const me = state.me;
   if (key === "feeds") { loadHome(); return; }
   if (key === "content") { loadContent(); return; }
@@ -1207,6 +1280,7 @@ async function openProfile(accountId) {
     state.family = JSON.parse(JSON.stringify(FIXTURE_FAMILY));
   }
   state.profileView = { account_id: accountId };
+  state.profileEditing = false;
   renderProfile();
   show("scr-profile");
 }
@@ -1217,6 +1291,7 @@ function isOwnProfileView() {
 function openOwnProfile() {
   if (!state.me) return;
   state.profileView = { account_id: state.me.account.id };
+  state.profileEditing = false;
   renderProfile();
   show("scr-profile");
 }
@@ -1231,7 +1306,9 @@ function renderProfile() {
   const team = fam && fam.source !== "manual" ? ' <span class="teamlabel">SuiterStays Team</span>' : "";
   let action = "";
   if (own) {
-    action = '<button class="btn secondary" id="pv-content">Your content</button>';
+    action = '<button class="btn secondary" id="pv-content">Your content</button>' +
+      '<div style="height:10px"></div>' +
+      '<button class="btn ghost" id="pv-edit">' + (state.profileEditing ? "Close editor" : "Edit profile") + "</button>";
   } else if (!fam) {
     action = '<button class="btn" id="pv-add">Add to Family</button>';
   } else if (fam.status === "requested") {
@@ -1252,9 +1329,11 @@ function renderProfile() {
     (p.bio ? '<p style="margin:0 0 14px;font-size:15px;line-height:1.45">' + esc(p.bio) + "</p>" : "") +
     (p.story ? '<p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--muted)">' + esc(p.story) + "</p>" : "") +
     action + bell;
-  // The edit form lives on the owner's own profile view only.
+  // Editing on your own profile is button-first (Hayden, 2026-12-04):
+  // the view is what everyone sees, and the Edit profile button
+  // reveals the owner controls. Other profiles never show them.
   const wrap = $("profile-edit-wrap");
-  if (own) {
+  if (own && state.profileEditing) {
     wrap.style.display = "";
     $("pf-name").value = p.display_name || "";
     $("pf-loc").value = p.home_location || "";
@@ -1269,6 +1348,8 @@ function renderProfile() {
   if (add) add.addEventListener("click", () => addToFamily(pv.account_id));
   const content = $("pv-content");
   if (content) content.addEventListener("click", () => loadContent());
+  const edit = $("pv-edit");
+  if (edit) edit.addEventListener("click", () => { state.profileEditing = !state.profileEditing; renderProfile(); });
   const b = $("pv-bell");
   if (b && fam) b.addEventListener("click", () => toggleBell(fam.id));
 }
@@ -1285,6 +1366,7 @@ async function saveOwnProfile() {
   if (!payload.display_name) { toast("Your profile needs a display name."); return; }
   if (!state.live) {
     state.me.profile = { ...(state.me.profile || {}), ...payload };
+    state.profileEditing = false;
     renderProfile();
     toast("Profile saved in preview mode.");
     return;
@@ -1292,6 +1374,7 @@ async function saveOwnProfile() {
   try {
     const res = await fn("/api/me/profile", { method: "PATCH", body: JSON.stringify(payload) });
     state.me.profile = { ...(state.me.profile || {}), ...res.profile };
+    state.profileEditing = false;
     renderProfile();
     toast("Profile saved.");
   } catch (e) { toast(e.message); }
@@ -1398,29 +1481,93 @@ async function markAllRead() {
 /* Admin Content: the official profile's scheduled queue. Drafts are
    written here, approved here, and published by the publish-due
    route when their time comes (an admin can also run it by hand).
-   Nothing in this screen can publish an unapproved post. */
-function renderAdminContent() {
-  const rows = state.scheduled || [];
+   Nothing in this screen can publish an unapproved post. The queue
+   reads as a list or a calendar (Hayden, 2026-12-04): the calendar
+   is the same month grid the member Content section uses, with the
+   queue's drafts, approved, and published posts on their days. */
+function adminQueueItemHtml(r) {
   const when = (iso) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const tagTitles = (r) => (r.vibe_slugs || []).map((s) => {
+  const tagTitles = (r.vibe_slugs || []).map((s) => {
     if (s === "sweeter-updates") return "Sweeter Updates";
     const v = vibeCatalog().find((x) => x.slug === s);
     return v ? v.title : s;
   }).join(", ");
-  const item = (r) => {
-    const head = r.status === "draft"
-      ? '<span class="pill pending">Draft</span>'
-      : r.status === "approved" ? '<span class="pill passed">Approved</span>' : '<span class="pill">Published</span>';
-    const act = r.status === "draft" ? '<button class="minibtn primary" data-approve="' + esc(r.id) + '">Approve</button>' : "";
-    return '<div class="checkrow"><span style="flex:1">' + head + ' <span class="muted small">' + esc(when(r.scheduled_for)) + (tagTitles(r) ? " · " + esc(tagTitles(r)) : "") + '</span><br><span class="small">' + esc(r.body) + "</span></span>" + act + "</div>";
-  };
-  $("admin-content").innerHTML = rows.length
-    ? rows.map(item).join("")
-    : '<div class="empty">No scheduled posts yet.<br>The first rotation from the content strategy lands here as drafts.</div>';
-  $("admin-content").querySelectorAll("[data-approve]").forEach((el) => {
+  const head = r.status === "draft"
+    ? '<span class="pill pending">Draft</span>'
+    : r.status === "approved" ? '<span class="pill passed">Approved</span>' : '<span class="pill">Published</span>';
+  const act = r.status === "draft" ? '<button class="minibtn primary" data-approve="' + esc(r.id) + '">Approve</button>' : "";
+  return '<div class="checkrow"><span style="flex:1">' + head + ' <span class="muted small">' + esc(when(r.scheduled_for)) + (tagTitles ? " · " + esc(tagTitles) : "") + '</span><br><span class="small">' + esc(r.body) + "</span></span>" + act + "</div>";
+}
+function wireAdminQueue(root) {
+  root.querySelectorAll("[data-approve]").forEach((el) => {
     el.addEventListener("click", () => approveDraft(el.getAttribute("data-approve")));
   });
+}
+function renderAdminContent() {
+  const rows = state.scheduled || [];
+  document.querySelectorAll("#admin-tabs [data-atab]").forEach((el) => {
+    el.classList.toggle("on", el.getAttribute("data-atab") === state.adminTab);
+  });
+  const list = $("admin-content");
+  const cal = $("admin-cal");
+  if (state.adminTab === "calendar") {
+    list.style.display = "none";
+    cal.style.display = "";
+    renderAdminCalendar();
+  } else {
+    cal.style.display = "none";
+    list.style.display = "";
+    list.innerHTML = rows.length
+      ? rows.map(adminQueueItemHtml).join("")
+      : '<div class="empty">No scheduled posts yet.<br>The first rotation from the content strategy lands here as drafts.</div>';
+    wireAdminQueue(list);
+  }
   renderCtVibes();
+  renderCtComposer();
+}
+function adminQueueItemsByDay() {
+  const byDay = {};
+  (state.scheduled || []).forEach((r) => {
+    const d = new Date(r.scheduled_for);
+    const key = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+    (byDay[key] = byDay[key] || []).push(r);
+  });
+  return byDay;
+}
+function renderAdminCalendar() {
+  const cal = $("admin-cal");
+  const now = new Date();
+  if (!state.adminCalMonth) state.adminCalMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const cur = state.adminCalMonth;
+  const year = cur.getFullYear(), month = cur.getMonth();
+  const first = new Date(year, month, 1);
+  const startDay = first.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const byDay = adminQueueItemsByDay();
+  const monthName = first.toLocaleString([], { month: "long", year: "numeric" });
+  let cells = "";
+  ["S", "M", "T", "W", "T", "F", "S"].forEach((d) => { cells += '<span class="dow">' + d + "</span>"; });
+  for (let i = 0; i < startDay; i++) cells += '<span class="day dim"></span>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = year + "-" + month + "-" + d;
+    const items = byDay[key] || [];
+    const isToday = year === now.getFullYear() && month === now.getMonth() && d === now.getDate();
+    const sel = state.adminCalDay === key;
+    cells += '<button type="button" class="day' + (isToday ? " today" : "") + (sel ? " sel" : "") + '" data-acalday="' + key + '"><span class="n">' + d + "</span>" +
+      (items.length ? '<span class="cdot">' + items.slice(0, 4).map((r) => '<i class="' + (r.status === "published" ? "pub" : r.status === "draft" ? "draft" : "") + '"></i>').join("") + "</span>" : "") + "</button>";
+  }
+  let dayHtml = "";
+  if (state.adminCalDay && byDay[state.adminCalDay]) {
+    dayHtml = '<div style="margin-top:12px">' + byDay[state.adminCalDay].map(adminQueueItemHtml).join("") + "</div>";
+  } else if (state.adminCalDay) {
+    dayHtml = '<div class="empty">Nothing on this day.</div>';
+  }
+  cal.innerHTML = '<div class="calhead"><button class="minibtn" id="acal-prev" aria-label="Previous month">&#8592;</button><b>' + esc(monthName) + '</b><button class="minibtn" id="acal-next" aria-label="Next month">&#8594;</button></div>' +
+    '<div class="cal">' + cells + "</div>" + dayHtml;
+  cal.querySelector("#acal-prev").addEventListener("click", () => { state.adminCalMonth = new Date(year, month - 1, 1); renderAdminCalendar(); });
+  cal.querySelector("#acal-next").addEventListener("click", () => { state.adminCalMonth = new Date(year, month + 1, 1); renderAdminCalendar(); });
+  cal.querySelectorAll("[data-acalday]").forEach((el) => el.addEventListener("click", () => { state.adminCalDay = el.getAttribute("data-acalday"); renderAdminCalendar(); }));
+  wireAdminQueue(cal);
 }
 /* The composer Vibe picker. Vibes replace hashtags (Hayden's rule,
    2026-12-04): a post carries at most three Vibe tags, picked here
@@ -1428,6 +1575,34 @@ function renderAdminContent() {
    note under the picker; the function enforces the same cap. */
 let ctVibeSel = [];
 let ctSweeter = false;
+/* Meta-style scheduling for the admin composer: Post now or
+   Schedule. Both save a draft (the draft-first rule does not move);
+   Schedule picks the time, Post now sets it to now. The chosen time
+   is stated in plain words before saving. */
+let ctMode = "schedule";
+function plainWhen(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) +
+    " at " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+function updateCtWhenWords() {
+  const v = $("ct-when").value;
+  $("ct-when-words").textContent = v ? "Scheduled for " + plainWhen(new Date(v).toISOString()) + "." : "";
+}
+function renderCtComposer() {
+  if (!$("ct-when").value) $("ct-when").value = toLocalInput(new Date(Date.now() + 864e5).toISOString());
+  $("ct-mode-now").classList.toggle("on", ctMode === "now");
+  $("ct-mode-sched").classList.toggle("on", ctMode === "schedule");
+  $("ct-when-wrap").style.display = ctMode === "schedule" ? "" : "none";
+  $("ct-mode-note").textContent = ctMode === "schedule"
+    ? "Official posts publish only after approval. This saves a draft in the queue; it goes out after approval, when its time comes."
+    : "Official posts publish only after approval. Post now saves a draft set for right now; approve it in the queue and it goes out on the next publish run.";
+  if (ctMode === "schedule") updateCtWhenWords();
+}
+function setCtMode(mode) {
+  ctMode = mode;
+  renderCtComposer();
+}
 function vibeCatalog() {
   return state.feed && state.feed.vibes && state.feed.vibes.length ? state.feed.vibes : FIXTURE_VIBES;
 }
@@ -1468,9 +1643,15 @@ async function approveDraft(id) {
 async function createDraft() {
   const bodyText = $("ct-body").value.trim();
   if (!bodyText) { toast("Write the post first."); return; }
-  const whenVal = $("ct-when").value;
-  if (!whenVal) { toast("Pick a scheduled time."); return; }
-  const payload = { body: bodyText, vibe_slugs: [...ctVibeSel, ...(ctSweeter ? ["sweeter-updates"] : [])], scheduled_for: new Date(whenVal).toISOString() };
+  let whenIso;
+  if (ctMode === "now") {
+    whenIso = new Date().toISOString();
+  } else {
+    const whenVal = $("ct-when").value;
+    if (!whenVal) { toast("Pick a scheduled time."); return; }
+    whenIso = new Date(whenVal).toISOString();
+  }
+  const payload = { body: bodyText, vibe_slugs: [...ctVibeSel, ...(ctSweeter ? ["sweeter-updates"] : [])], scheduled_for: whenIso };
   if (state.live) {
     try {
       const res = await fn("/api/admin/scheduled-posts", { method: "POST", body: JSON.stringify(payload) });
@@ -1488,7 +1669,9 @@ async function createDraft() {
   ctVibeSel = [];
   ctSweeter = false;
   renderAdminContent();
-  toast("Draft saved to the content queue.");
+  toast(ctMode === "now"
+    ? "Draft saved for now. Approve it in the queue to publish."
+    : "Draft saved for " + plainWhen(whenIso) + ". It publishes after approval, when its time comes.");
 }
 async function publishDueNow() {
   if (!state.live) { toast("Publishing runs on the live platform."); return; }
@@ -1513,6 +1696,18 @@ let mcVibeSel = [];
 let mcSweeter = false;
 let mcEditing = null; // { kind: "published" | "scheduled", id }
 const mcDeleteArm = {};
+/* Meta-style scheduling for the member composer: Post now or
+   Schedule, as two clear choices. Schedule opens the picker, with
+   a tomorrow quick option and the chosen time in plain words. */
+let mcMode = "now";
+function updateMcWhenWords() {
+  const v = $("mc-when").value;
+  $("mc-when-words").textContent = v ? "Scheduled for " + plainWhen(new Date(v).toISOString()) + "." : "";
+}
+function setMcMode(mode) {
+  mcMode = mode;
+  renderMcComposer();
+}
 
 function canSweeter() {
   return isAdmin() || Boolean(state.me && state.me.profile && state.me.profile.is_official);
@@ -1658,11 +1853,20 @@ function renderMcComposer() {
   }
   const editing = Boolean(mcEditing);
   $("mc-title").textContent = editing ? "Edit post" : "New post";
-  $("mc-post-now").style.display = editing ? "none" : "";
-  $("mc-draft").style.display = editing ? "none" : "";
-  $("mc-schedule").textContent = editing ? "Save changes" : "Schedule";
   $("mc-cancel-edit").style.display = editing ? "" : "none";
-  $("mc-when-wrap").style.display = editing && mcEditing.kind === "published" ? "none" : "";
+  // The mode choice belongs to new posts. Editing keeps the flow it
+  // started in: a scheduled post shows the picker, a published post
+  // never does.
+  $("mc-modes").style.display = editing ? "none" : "";
+  $("mc-mode-now").classList.toggle("on", mcMode === "now");
+  $("mc-mode-sched").classList.toggle("on", mcMode === "schedule");
+  const schedVisible = editing ? mcEditing.kind === "scheduled" : mcMode === "schedule";
+  $("mc-when-wrap").style.display = schedVisible ? "" : "none";
+  $("mc-post-now").style.display = !editing && mcMode === "now" ? "" : "none";
+  $("mc-draft").style.display = editing ? "none" : "";
+  $("mc-schedule").style.display = editing || mcMode === "schedule" ? "" : "none";
+  $("mc-schedule").textContent = editing ? "Save changes" : "Schedule";
+  if (schedVisible) updateMcWhenWords();
 }
 function mcSlugs() {
   return [...mcVibeSel, ...(mcSweeter && canSweeter() ? ["sweeter-updates"] : [])];
@@ -1675,6 +1879,7 @@ function resetMcComposer() {
   mcEditing = null;
   mcVibeSel = [];
   mcSweeter = false;
+  mcMode = "now";
   $("mc-body").value = "";
   renderMcComposer();
 }
@@ -1740,8 +1945,11 @@ async function mcSaveScheduled(status) {
     pushScheduled({ id: "fx-m" + Date.now(), author_account_id: state.me.account.id, body: text, vibe_slugs: slugs, scheduled_for: when, status, published_post_id: null, created_at: new Date().toISOString() });
   }
   resetMcComposer();
+  // A save lands where the post now lives: the Scheduled tab (and
+  // the calendar) for a scheduled post, Drafts for a draft.
+  state.contentTab = status === "approved" ? "scheduled" : "drafts";
   renderContent();
-  toast(status === "approved" ? "Scheduled. It publishes when its time comes." : "Draft saved.");
+  toast(status === "approved" ? "Scheduled for " + plainWhen(when) + ". It publishes when its time comes." : "Draft saved.");
 }
 function findScheduled(id) {
   const c = state.content || { drafts: [], scheduled: [] };
@@ -1783,6 +1991,7 @@ function startEditScheduled(id) {
   const row = findScheduled(id);
   if (!row) return;
   mcEditing = { kind: "scheduled", id };
+  mcMode = "schedule";
   $("mc-body").value = row.body;
   mcVibeSel = (row.vibe_slugs || []).filter((s) => s !== "sweeter-updates");
   mcSweeter = (row.vibe_slugs || []).includes("sweeter-updates") && canSweeter();
@@ -2161,7 +2370,7 @@ function buildBackdrop() {
   const track = document.createElement("div");
   track.className = "backdrop-track";
   const panels = [];
-  ["scr-hub", "scr-home", "scr-family", "scr-role", "scr-verify", "scr-setup-intro", "scr-signup"].forEach((id) => {
+  ["scr-home", "scr-family", "scr-role", "scr-verify", "scr-setup-intro", "scr-signup"].forEach((id) => {
     const src = $(id);
     if (!src) return;
     const c = src.cloneNode(true);
@@ -2202,14 +2411,40 @@ $("li-admin-preview").addEventListener("click", (e) => {
   enterHub();
   toast("Previewing as an admin with sample data.");
 });
-$("logout").addEventListener("click", () => { state.token = null; state.me = null; show("scr-landing"); });
+$("logout").addEventListener("click", () => { closeSideTab(); state.token = null; state.me = null; show("scr-landing"); });
 $("home-bell").addEventListener("click", () => loadNotifications());
 $("notif-read-all").addEventListener("click", () => markAllRead());
 $("ct-create").addEventListener("click", () => createDraft());
 $("ct-publish-due").addEventListener("click", () => publishDueNow());
 $("pf-save").addEventListener("click", () => saveOwnProfile());
-$("hub-name").addEventListener("click", () => { if (state.me) openOwnProfile(); });
-$("hub-initial").addEventListener("click", () => { if (state.me) openOwnProfile(); });
+$("hub-name").addEventListener("click", () => { if (state.me) { closeSideTab(); openOwnProfile(); } });
+$("hub-initial").addEventListener("click", () => { if (state.me) { closeSideTab(); openOwnProfile(); } });
+$("sidetab-scrim").addEventListener("click", () => closeSideTab());
+$("sidetab-close").addEventListener("click", () => closeSideTab());
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSideTab(); });
+$("mc-mode-now").addEventListener("click", () => setMcMode("now"));
+$("mc-mode-sched").addEventListener("click", () => setMcMode("schedule"));
+$("mc-when").addEventListener("input", () => updateMcWhenWords());
+$("mc-when").addEventListener("change", () => updateMcWhenWords());
+$("mc-tomorrow").addEventListener("click", () => {
+  const base = $("mc-when").value ? new Date($("mc-when").value) : new Date();
+  base.setDate(base.getDate() + 1);
+  $("mc-when").value = toLocalInput(base.toISOString());
+  updateMcWhenWords();
+});
+$("ct-mode-now").addEventListener("click", () => setCtMode("now"));
+$("ct-mode-sched").addEventListener("click", () => setCtMode("schedule"));
+$("ct-when").addEventListener("input", () => updateCtWhenWords());
+$("ct-when").addEventListener("change", () => updateCtWhenWords());
+$("ct-tomorrow").addEventListener("click", () => {
+  const base = $("ct-when").value ? new Date($("ct-when").value) : new Date();
+  base.setDate(base.getDate() + 1);
+  $("ct-when").value = toLocalInput(base.toISOString());
+  updateCtWhenWords();
+});
+document.querySelectorAll("#admin-tabs [data-atab]").forEach((el) => {
+  el.addEventListener("click", () => { state.adminTab = el.getAttribute("data-atab"); renderAdminContent(); });
+});
 $("mc-post-now").addEventListener("click", () => mcPostNow());
 $("mc-draft").addEventListener("click", () => mcSaveScheduled("draft"));
 $("mc-schedule").addEventListener("click", () => {
@@ -2229,7 +2464,7 @@ $("setup-start").addEventListener("click", () => { renderQuestion(); show("scr-s
 $("q-a").addEventListener("click", () => answerSetup(10));
 $("q-mid").addEventListener("click", () => answerSetup(50));
 $("q-b").addEventListener("click", () => answerSetup(90));
-$("home-avatar").addEventListener("click", () => { if (state.me) enterHub(); });
+$("home-avatar").addEventListener("click", () => { if (state.me) toggleSideTab(); });
 $("home-search").addEventListener("input", (e) => {
   const q = e.target.value.trim().toLowerCase();
   if (!q) { renderTimeline(state.feed.posts); return; }
@@ -2241,11 +2476,11 @@ $("home-search").addEventListener("input", (e) => {
   ));
 });
 renderRoles();
-/* Fill the hub, home, and verification screens with fixture data first,
+/* Fill the side tab, home, and verification screens with fixture data first,
    so the backdrop panels show the app as a living preview, then clone
    them. */
 state.me = JSON.parse(JSON.stringify(FIXTURE_ME));
-enterHub();
+fillHub();
 state.feed.vibes = FIXTURE_VIBES;
 state.feed.posts = JSON.parse(JSON.stringify(FIXTURE_POSTS));
 renderVibeRow();

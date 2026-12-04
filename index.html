@@ -115,6 +115,11 @@
   .posthead b{font-family:Montserrat,sans-serif;font-size:14px;display:block}
   .posthead span.sub{color:var(--muted);font-size:12px}
   .postmedia{border-radius:16px;overflow:hidden;margin:0 -16px 12px;position:relative}
+  /* Multi-media posts (Phase 5): a set of two or more renders as a
+     horizontal snap row. It scrolls with wheel and trackpad as well
+     as touch, and every item stays tappable: never swipe-only. */
+  .postmedia-row{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 12px;padding:0 16px}
+  .postmedia-row .postmedia{flex:0 0 84%;scroll-snap-align:start;margin:0}
   .postmedia .frame{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;text-align:center;padding:18px}
   .postmedia .glyph{font-size:52px;line-height:1}
   .postmedia .cap{font-family:Montserrat,sans-serif;font-weight:600;font-size:15px;text-shadow:0 1px 4px rgba(0,0,0,.3)}
@@ -184,6 +189,7 @@
   /* Official platform profile badge (migration 008): renders wherever
      a profile surfaces when the profile is the official SuiterStays one. */
   .official-badge{display:inline-flex;align-items:center;gap:4px;background:var(--ink);color:#fff;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;vertical-align:2px;white-space:nowrap}
+  .aibadge{display:inline-flex;align-items:center;gap:4px;background:var(--mint);color:var(--ink);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;vertical-align:2px;white-space:nowrap}
   textarea.f{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:16px;font-family:inherit;resize:vertical}
   .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
   .stat{background:var(--porcelain);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
@@ -205,6 +211,34 @@
   @media (prefers-reduced-motion: reduce){
     .backdrop-track{animation:none}
   }
+  /* Creator features (2026-12-04): profile sections, polls,
+     comments and their tools, pins. */
+  .secttl{font-family:Montserrat,sans-serif;font-size:17px;margin:0 0 10px}
+  .achvpath{display:flex;flex-wrap:wrap;gap:14px 10px;margin-top:10px}
+  .achv{display:flex;flex-direction:column;align-items:center;width:86px;text-align:center}
+  .achv .medal{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;font-size:24px;background:linear-gradient(135deg,var(--mint),#2E7D6B);color:#fff;box-shadow:0 6px 14px rgba(46,125,107,.35);border:3px solid var(--sea)}
+  .achv .alabel{font-size:11px;font-weight:600;line-height:1.3;margin-top:6px}
+  .achv .adate{font-size:10px;color:var(--muted)}
+  .linkrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .linkrow:last-child{border-bottom:none}
+  .linkrow a{font-weight:600;text-decoration:none;color:var(--ink);flex:1}
+  .pinmark{display:inline-flex;align-items:center;gap:4px;background:var(--sand);color:var(--ink);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;margin-left:8px;vertical-align:2px}
+  .pollbox{margin:4px 0 6px}
+  .pollopt{display:block;width:100%;text-align:left;margin-top:8px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  .pollopt:hover{border-color:var(--coral)}
+  .pollres{position:relative;margin-top:8px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);overflow:hidden;font-size:14px}
+  .pollres .bar{position:absolute;inset:0 auto 0 0;background:var(--sea);opacity:.65}
+  .pollres .prow{position:relative;display:flex;justify-content:space-between;gap:10px}
+  .pollres.mine{border-color:var(--coral)}
+  .cbox{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+  .crow{display:flex;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .crow:last-of-type{border-bottom:none}
+  .crow .cbody{flex:1;font-size:14px;line-height:1.4}
+  .crow.held{opacity:.75;background:var(--porcelain);border-radius:10px;padding:8px}
+  .ctag{display:inline-block;background:var(--sand);border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:6px;vertical-align:1px}
+  .ctag.pin{background:var(--mint);color:#fff}
+  .cform{display:flex;gap:8px;margin-top:10px}
+  .cform input{flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-family:inherit}
 </style>
 </head>
 <body>
@@ -399,6 +433,7 @@
     <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px" id="vibe-title">Vibe</h2><button class="bellbtn" id="vibe-bell" aria-label="Get notified about new posts in this Vibe" style="margin-left:auto;display:none">&#128277;</button></div>
     <div id="vibe-band"></div>
     <div id="vibe-featured"></div>
+    <div id="vibe-guide"></div>
     <div id="vibe-posts"></div>
   </div>
 </section>
@@ -454,6 +489,8 @@
         <textarea class="f" id="pf-bio" rows="3" maxlength="300"></textarea>
         <label class="f" for="pf-story">Story</label>
         <textarea class="f" id="pf-story" rows="5" maxlength="5000"></textarea>
+        <label class="f" for="pf-links">Links, one per line as Label | https://example.com</label>
+        <textarea class="f" id="pf-links" rows="3" maxlength="1200" placeholder="My studio | https://example.com"></textarea>
         <label class="f" for="pf-avatar">Avatar image URL</label>
         <input class="f" id="pf-avatar" maxlength="300" placeholder="https://">
         <label class="f" for="pf-banner">Banner image URL</label>
@@ -462,6 +499,12 @@
         <button class="btn" id="pf-save">Save profile</button>
       </div>
     </div>
+    <!-- The ruled profile layout (Hayden, 2026-12-04): achievement
+         sections first, then personal links, then about, then the
+         member's own posts timeline. Sections render into
+         #profile-sections in that order; posts into #profile-posts. -->
+    <div id="profile-sections"></div>
+    <div id="profile-posts" style="margin-top:14px"></div>
   </div>
 </section>
 
@@ -478,15 +521,53 @@
         <button class="minibtn ctab" data-ctab="scheduled">Scheduled</button>
         <button class="minibtn ctab" data-ctab="drafts">Drafts</button>
         <button class="minibtn ctab" data-ctab="calendar">Calendar</button>
+        <button class="minibtn ctab" data-ctab="insights">Insights</button>
       </div>
       <div id="content-list" style="margin-top:14px"></div>
       <div id="content-cal" style="display:none"></div>
     </div>
     <div style="height:14px"></div>
     <div class="card">
-      <h3 style="margin:0 0 4px" id="mc-title">New post</h3>
+      <h3 style="margin:0 0 4px" id="mc-title">Quick post</h3>
+      <!-- Quick post + Studio (Hayden, 2026-12-04): this composer is
+           the simplified fast path, words and one attachment. The
+           Studio button hands the draft to the full creator
+           workspace for multi-media posts, title cards, and
+           templates. -->
+      <p class="muted small" style="margin:0">Quick post: words and one photo or video, posted from right here.</p>
+      <div style="height:10px"></div>
+      <a class="btn secondary" id="mc-studio" href="https://studio.suiterstays.com" target="_blank" rel="noopener">Build it in Studio</a>
+      <p class="small muted" style="margin:6px 0 0">Studio is the full creator workspace: multi-photo and video posts, title cards, templates, and your media library. Your words and tags travel with you.</p>
       <label class="f" for="mc-body">Post</label>
       <textarea class="f" id="mc-body" rows="4" maxlength="2000" placeholder="Share it the Suiter way: prepared, precise, calm."></textarea>
+      <div id="mc-attach-wrap">
+        <label class="f" for="mc-attach-url">Photo or video link (optional)</label>
+        <div style="display:flex;gap:8px">
+          <input class="f" id="mc-attach-url" placeholder="https://...">
+          <select class="f" id="mc-attach-kind" style="width:110px;flex:0 0 auto" aria-label="Attachment kind">
+            <option value="image">Photo</option>
+            <option value="video">Video</option>
+          </select>
+        </div>
+        <input class="f" id="mc-attach-alt" maxlength="200" placeholder="Caption (optional)" style="margin-top:8px">
+        <p class="small muted" id="mc-attach-note" style="margin:6px 0 0">One attachment here. For a set of photos and videos, build it in Studio.</p>
+      </div>
+      <p class="small" id="mc-media-locked" style="display:none;margin:10px 0 0"></p>
+      <!-- Post type: a plain post, or a poll whose text is the
+           question (rec 6). Polls post right away; the Studio
+           workspace is where scheduled and designed posts live. -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="mc-types">
+        <button type="button" class="minibtn ctab on" id="mc-type-post">Post</button>
+        <button type="button" class="minibtn ctab" id="mc-type-poll">Poll</button>
+      </div>
+      <div id="mc-poll-wrap" style="display:none">
+        <label class="f">Poll options, 2 to 4</label>
+        <input class="f mc-poll-opt" maxlength="80" placeholder="Option 1">
+        <input class="f mc-poll-opt" maxlength="80" placeholder="Option 2">
+        <input class="f mc-poll-opt" maxlength="80" placeholder="Option 3 (optional)">
+        <input class="f mc-poll-opt" maxlength="80" placeholder="Option 4 (optional)">
+        <p class="small muted" style="margin:2px 0 0">One vote per person. Results show on the post after voting; you always see them on your own polls.</p>
+      </div>
       <label class="f">Vibe tags</label>
       <div class="vibepick" id="mc-vibes"></div>
       <div id="mc-sweeter-wrap" style="display:none">
@@ -515,6 +596,19 @@
         <button class="btn ghost" id="mc-draft">Save draft</button>
         <button class="btn ghost" id="mc-cancel-edit" style="display:none">Cancel edit</button>
       </div>
+    </div>
+    <div style="height:14px"></div>
+    <!-- Comment keyword filters (rec 7): comments on your posts
+         containing one of your keywords are held for your review
+         instead of appearing publicly. -->
+    <div class="card">
+      <h3 style="margin:0 0 4px">Comment keyword filters</h3>
+      <p class="muted small" style="margin:0">Words you would rather review first. A comment on one of your posts that contains a keyword waits in your comments, marked held, until you unhide it.</p>
+      <div id="cf-list" style="margin-top:10px"></div>
+      <label class="f" for="cf-new">Add a keyword</label>
+      <input class="f" id="cf-new" maxlength="40" placeholder="e.g. giveaway">
+      <div style="height:12px"></div>
+      <button class="btn secondary" id="cf-add">Add keyword</button>
     </div>
   </div>
 </section>
@@ -549,6 +643,9 @@
     <div class="card">
       <h3 style="margin:0 0 4px">Content</h3>
       <p class="muted small" style="margin:0">The official profile posts on the strategy rotation, one post a day. Drafts publish only after approval, when their time comes.</p>
+      <div style="height:10px"></div>
+      <a class="btn secondary" id="ct-studio" href="https://studio.suiterstays.com" target="_blank" rel="noopener">Build it in Studio</a>
+      <p class="small muted" style="margin:6px 0 0">For multi-media official posts, author in Studio with the Official audience; it saves to this same queue as a draft.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px" id="admin-tabs">
         <button class="minibtn ctab on" data-atab="list">List</button>
         <button class="minibtn ctab" data-atab="calendar">Calendar</button>
@@ -582,6 +679,19 @@
       <button class="btn secondary" id="ct-create">Save draft</button>
       <div style="height:10px"></div>
       <button class="btn ghost" id="ct-publish-due">Publish due posts now</button>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <h3 style="margin:0 0 4px">Vibe Personas</h3>
+      <p class="muted small" style="margin:0">Each Vibe has a resident AI guide: a labeled persona profile that guides, moderates by flagging, and keeps its feed alive with curated finds. Persona posts are drafts until approved here; nothing a persona writes goes out unapproved, and a persona can flag content but never remove it.</p>
+      <div id="admin-personas" style="margin-top:14px"></div>
+      <div id="admin-persona-detail" style="margin-top:14px"></div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <h3 style="margin:0 0 4px">Flagged content</h3>
+      <p class="muted small" style="margin:0">Flags raised by personas (and held here for a person to judge). Flagging never removes a post; reviewing is a human call.</p>
+      <div id="admin-flags" style="margin-top:14px"></div>
     </div>
   </div>
 </section>
@@ -649,6 +759,11 @@ const state = {
   notifications: null,
   profileView: null,
   profileEditing: false,
+  profileData: null,
+  insights: null,
+  commentFilters: null,
+  comments: {},
+  vibeSlug: null,
   scheduled: null,
   adminTab: "list",
   adminCalMonth: null,
@@ -658,6 +773,10 @@ const state = {
   calMonth: null,
   calDay: null,
   vibeSubs: {},
+  personas: null,
+  flags: null,
+  adminPersona: null,
+  personaQueue: [],
 };
 
 const FIXTURE_ME = {
@@ -853,6 +972,582 @@ const FIXTURE_SWEETER_POST = {
   created_at: new Date(Date.now() - 1800e3).toISOString(),
 };
 
+/* Vibe Persona fixtures (GET /api/admin/personas shape, migration
+   017): one AI guide per Vibe. The twelve standard Vibes are active;
+   the six Taste personas are dormant until Tastes launch. */
+const FIXTURE_PERSONAS = [
+  {
+    "vibe_slug": "sweet-summer",
+    "account_id": "fx-persona-sweet-summer",
+    "display_name": "Sunny",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Sunny, the AI guide for Sweet Summer on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Warm, bright, unhurried. One sunny idea at a time.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "lake house hosts and porch season posts"
+      },
+      {
+        "platform": "pinterest",
+        "focus": "summer porch and patio boards"
+      },
+      {
+        "platform": "web",
+        "focus": "Gulf Coast summer festivals and lake town roundups"
+      }
+    ],
+    "avatar_seed": "sweet-summer",
+    "queue": {
+      "draft": 2,
+      "approved": 1,
+      "published": 14
+    }
+  },
+  {
+    "vibe_slug": "cozy-cabins",
+    "account_id": "fx-persona-cozy-cabins",
+    "display_name": "Ember",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Ember, the AI guide for Cozy Cabins on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Slow and warm. Wood smoke, wool blankets, quiet woods.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "cabin life and tiny cabin builds"
+      },
+      {
+        "platform": "pinterest",
+        "focus": "cabin interiors and woodstove corners"
+      },
+      {
+        "platform": "web",
+        "focus": "Blue Ridge and Smoky Mountain cabin guides"
+      }
+    ],
+    "avatar_seed": "cozy-cabins",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 11
+    }
+  },
+  {
+    "vibe_slug": "campers-corner",
+    "account_id": "fx-persona-campers-corner",
+    "display_name": "Wren",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Wren, the AI guide for Campers Corner on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Practical and cheerful. Hookups and big sky, explained plainly.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "RV life and camper renovations"
+      },
+      {
+        "platform": "web",
+        "focus": "campground openings and RV routes"
+      },
+      {
+        "platform": "youtube",
+        "focus": "camper setup walkthroughs"
+      }
+    ],
+    "avatar_seed": "campers-corner",
+    "queue": {
+      "draft": 1,
+      "approved": 0,
+      "published": 9
+    }
+  },
+  {
+    "vibe_slug": "outdoor-living",
+    "account_id": "fx-persona-outdoor-living",
+    "display_name": "Rowan",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Rowan, the AI guide for Outdoor Living on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Grounded and generous. One outdoor idea per post.",
+    "curation_sources": [
+      {
+        "platform": "pinterest",
+        "focus": "porch, patio, and fire pit ideas"
+      },
+      {
+        "platform": "instagram",
+        "focus": "outdoor living hosts"
+      },
+      {
+        "platform": "web",
+        "focus": "regional garden and outdoor events"
+      }
+    ],
+    "avatar_seed": "outdoor-living",
+    "queue": {
+      "draft": 0,
+      "approved": 1,
+      "published": 12
+    }
+  },
+  {
+    "vibe_slug": "luxury-living",
+    "account_id": "fx-persona-luxury-living",
+    "display_name": "Vera",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Vera, the AI guide for Luxury Living on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Polished and precise, never stuffy. Notices the detail.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "luxury short term rental design"
+      },
+      {
+        "platform": "web",
+        "focus": "hospitality design features"
+      },
+      {
+        "platform": "pinterest",
+        "focus": "high end outdoor living"
+      }
+    ],
+    "avatar_seed": "luxury-living",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 8
+    }
+  },
+  {
+    "vibe_slug": "rural-nooks",
+    "account_id": "fx-persona-rural-nooks",
+    "display_name": "Hollis",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Hollis, the AI guide for Rural Nooks on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Unhurried and plainspoken. Small towns and slower roads.",
+    "curation_sources": [
+      {
+        "platform": "web",
+        "focus": "small town festivals and farm stays"
+      },
+      {
+        "platform": "instagram",
+        "focus": "farm stays and rural hosts"
+      },
+      {
+        "platform": "pinterest",
+        "focus": "country cottage style"
+      }
+    ],
+    "avatar_seed": "rural-nooks",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 7
+    }
+  },
+  {
+    "vibe_slug": "beach-getaway",
+    "account_id": "fx-persona-beach-getaway",
+    "display_name": "Marina",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Marina, the AI guide for Beach Getaway on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Breezy and exact about the water: tides and dune etiquette.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "coastal hosts and dune houses"
+      },
+      {
+        "platform": "web",
+        "focus": "beach town event calendars"
+      },
+      {
+        "platform": "pinterest",
+        "focus": "coastal porches"
+      }
+    ],
+    "avatar_seed": "beach-getaway",
+    "queue": {
+      "draft": 1,
+      "approved": 0,
+      "published": 13
+    }
+  },
+  {
+    "vibe_slug": "family-adventure",
+    "account_id": "fx-persona-family-adventure",
+    "display_name": "Juno",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Juno, the AI guide for Family Adventure on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Warm and organized. The logistics that make family trips calm.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "family travel hosts"
+      },
+      {
+        "platform": "web",
+        "focus": "family travel tips"
+      },
+      {
+        "platform": "pinterest",
+        "focus": "bunk room and game room ideas"
+      }
+    ],
+    "avatar_seed": "family-adventure",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 10
+    }
+  },
+  {
+    "vibe_slug": "curious-cleans",
+    "account_id": "fx-persona-curious-cleans",
+    "display_name": "Clara",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Clara, the AI guide for Curious Cleans on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Curious about the craft of the reset. Checklist thinking, kindly put.",
+    "curation_sources": [
+      {
+        "platform": "web",
+        "focus": "cleaning methods and turnover research"
+      },
+      {
+        "platform": "instagram",
+        "focus": "cleaning professionals"
+      },
+      {
+        "platform": "youtube",
+        "focus": "turnover cleaning walkthroughs"
+      }
+    ],
+    "avatar_seed": "curious-cleans",
+    "queue": {
+      "draft": 3,
+      "approved": 0,
+      "published": 6
+    }
+  },
+  {
+    "vibe_slug": "cleaners-corner",
+    "account_id": "fx-persona-cleaners-corner",
+    "display_name": "Mabel",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Mabel, the AI guide for Cleaners Corner on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Encouraging, experienced, allergic to shortcuts.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "cleaner community posts"
+      },
+      {
+        "platform": "web",
+        "focus": "cleaning business tips"
+      },
+      {
+        "platform": "pinterest",
+        "focus": "cleaning routines"
+      }
+    ],
+    "avatar_seed": "cleaners-corner",
+    "queue": {
+      "draft": 0,
+      "approved": 1,
+      "published": 5
+    }
+  },
+  {
+    "vibe_slug": "thrill-seeker",
+    "account_id": "fx-persona-thrill-seeker",
+    "display_name": "Blaze",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Blaze, the AI guide for Thrill Seeker on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "High energy but never reckless. Safety notes ride along quietly.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "adventure travel and extreme stays"
+      },
+      {
+        "platform": "web",
+        "focus": "adventure destination news"
+      },
+      {
+        "platform": "youtube",
+        "focus": "adventure travel features"
+      }
+    ],
+    "avatar_seed": "thrill-seeker",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 4
+    }
+  },
+  {
+    "vibe_slug": "get-lost",
+    "account_id": "fx-persona-get-lost",
+    "display_name": "Atlas",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Atlas, the AI guide for Get Lost on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": true,
+    "voice_notes": "Wry and wandering. Champions the detour.",
+    "curation_sources": [
+      {
+        "platform": "web",
+        "focus": "road trip routes and hidden places"
+      },
+      {
+        "platform": "instagram",
+        "focus": "road trip and vanlife hosts"
+      },
+      {
+        "platform": "pinterest",
+        "focus": "road trip planning boards"
+      }
+    ],
+    "avatar_seed": "get-lost",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 6
+    }
+  },
+  {
+    "vibe_slug": "taste-adventure",
+    "account_id": "fx-persona-taste-adventure",
+    "display_name": "Saffron",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Saffron, the AI guide for Taste Adventure on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": false,
+    "voice_notes": "Curious and upbeat. Dormant until Tastes launch.",
+    "curation_sources": [
+      {
+        "platform": "web",
+        "focus": "local experience and tour features"
+      },
+      {
+        "platform": "instagram",
+        "focus": "local experience providers"
+      }
+    ],
+    "avatar_seed": "taste-adventure",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 0
+    }
+  },
+  {
+    "vibe_slug": "taste-flavor",
+    "account_id": "fx-persona-taste-flavor",
+    "display_name": "Basil",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Basil, the AI guide for Taste Flavor on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": false,
+    "voice_notes": "Hungry and specific. Dormant until Tastes launch.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "local chefs and restaurants"
+      },
+      {
+        "platform": "web",
+        "focus": "regional food features"
+      }
+    ],
+    "avatar_seed": "taste-flavor",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 0
+    }
+  },
+  {
+    "vibe_slug": "taste-curious",
+    "account_id": "fx-persona-taste-curious",
+    "display_name": "Poppy",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Poppy, the AI guide for Taste Curious on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": false,
+    "voice_notes": "Delighted by small shops and odd finds. Dormant until Tastes launch.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "independent shops and makers"
+      },
+      {
+        "platform": "web",
+        "focus": "local retail features"
+      }
+    ],
+    "avatar_seed": "taste-curious",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 0
+    }
+  },
+  {
+    "vibe_slug": "taste-self-care",
+    "account_id": "fx-persona-taste-self-care",
+    "display_name": "Willow",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Willow, the AI guide for Taste Self Care on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": false,
+    "voice_notes": "Soft and slow. Dormant until Tastes launch.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "wellness providers and spas"
+      },
+      {
+        "platform": "web",
+        "focus": "wellness travel features"
+      }
+    ],
+    "avatar_seed": "taste-self-care",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 0
+    }
+  },
+  {
+    "vibe_slug": "taste-relaxation",
+    "account_id": "fx-persona-taste-relaxation",
+    "display_name": "Linden",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Linden, the AI guide for Taste Relaxation on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": false,
+    "voice_notes": "Calm and unhurried. Dormant until Tastes launch.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "retreats and quiet stays"
+      },
+      {
+        "platform": "web",
+        "focus": "slow travel features"
+      }
+    ],
+    "avatar_seed": "taste-relaxation",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 0
+    }
+  },
+  {
+    "vibe_slug": "taste-thrills",
+    "account_id": "fx-persona-taste-thrills",
+    "display_name": "Pepper",
+    "avatar_url": "SuiterStays_Hearticon_mini.png",
+    "home_location": "SuiterStays Feeds",
+    "bio": "I am Pepper, the AI guide for Taste Thrills on SuiterStays Feeds. I keep this feed feeling alive and the conversation easy. I am an AI guide; a person on the SuiterStays team approves everything I post.",
+    "is_persona": true,
+    "is_active": false,
+    "voice_notes": "Bright and bold. Dormant until Tastes launch.",
+    "curation_sources": [
+      {
+        "platform": "instagram",
+        "focus": "local adventure providers"
+      },
+      {
+        "platform": "web",
+        "focus": "adventure business features"
+      }
+    ],
+    "avatar_seed": "taste-thrills",
+    "queue": {
+      "draft": 0,
+      "approved": 0,
+      "published": 0
+    }
+  }
+];
+
+/* A published persona post, shaped like the assembled live post: the
+   author carries is_persona, so the AI Guide marker renders in the
+   timeline exactly as it does live. */
+const FIXTURE_PERSONA_POST = {
+  id: "fx-pp1",
+  author: { account_id: "fx-persona-sweet-summer", display_name: "Sunny", avatar_url: "SuiterStays_Hearticon_mini.png", home_location: "SuiterStays Feeds", is_official: false, is_persona: true, persona_vibe_slug: "sweet-summer" },
+  body: "Worth a look, from Instagram: a Gulf porch strung with lights and nowhere to be. That is the whole Sweet Summer thesis, honestly. The full piece lives at the source, linked in my notes for the team. Hosts, tag your porch evenings here and I will keep them circulating.",
+  media: [], location_tag: "SuiterStays Feeds",
+  vibe_tags: [{ slug: "sweet-summer", title: "Sweet Summer", kind: "standard" }],
+  counts: { likes: 58, comments: 9, shares: 4, saves: 17 },
+  viewer: { liked: false, saved: false },
+  created_at: new Date(Date.now() - 5400e3).toISOString(),
+};
+
+/* One persona queue fixture: Sunny has drafts waiting for approval. */
+const FIXTURE_PERSONA_QUEUE = {
+  "sweet-summer": [
+    { id: "fx-pq1", author_account_id: "fx-persona-sweet-summer", body: "Worth a look, from Pinterest: \"The screened porch, five ways.\" Small porches, big evenings. Sunny here, your Sweet Summer guide. Sharing this for the Sweet Summer crowd. The full piece lives at the source: https://example.com/porch-five-ways", vibe_slugs: ["sweet-summer"], scheduled_for: new Date(Date.now() + 864e5).toISOString(), status: "draft", published_post_id: null, created_at: new Date(Date.now() - 3600e3).toISOString() },
+    { id: "fx-pq2", author_account_id: "fx-persona-sweet-summer", body: "Worth a look, from the web: \"Lake town roundup: six Saturdays worth the drive.\" Sunny here, your Sweet Summer guide. Sharing this for the Sweet Summer crowd. The full piece lives at the source: https://example.com/lake-towns", vibe_slugs: ["sweet-summer"], scheduled_for: new Date(Date.now() + 2 * 864e5).toISOString(), status: "draft", published_post_id: null, created_at: new Date(Date.now() - 3500e3).toISOString() },
+  ],
+};
+
+/* Flag fixtures (GET /api/admin/flags shape): one open flag raised
+   by a persona, held for a human to judge. */
+const FIXTURE_FLAGS = [
+  { id: "fx-flag-1", post_id: "fx-p8", post_excerpt: "Guest asked for the scenic route to the Marfa Lights. There is no scenic route. There is one road, a sky doing all the work...", post_author_account_id: "fx-h6", flagged_by_account_id: "fx-persona-get-lost", flagged_by_name: "Atlas", flagged_by_is_persona: true, reason: "Guided the thread already; flagging in case a person wants to check the directions claim.", status: "open", created_at: new Date(Date.now() - 7200e3).toISOString() },
+];
+
+/* The guide payload for a Vibe page, fixture mode: the active
+   persona for the Vibe, or null when it is dormant. */
+function fixtureGuide(slug) {
+  const p = FIXTURE_PERSONAS.find((x) => x.vibe_slug === slug && x.is_active);
+  if (!p) return null;
+  return { account_id: p.account_id, display_name: p.display_name, avatar_url: p.avatar_url, home_location: p.home_location, bio: p.bio, is_official: false, is_persona: true, vibe_slug: p.vibe_slug };
+}
+
 /* The signed-in member's own content fixtures (GET /api/me/content
    shape): one published post, one draft, one scheduled post, all
    authored by the fixture account. */
@@ -872,6 +1567,91 @@ const FIXTURE_CONTENT = {
     { id: "fx-ms1", author_account_id: "fixture", body: "Sunrise post, queued for the morning we reach the coast.", vibe_slugs: ["beach-getaway", "sweet-summer"], scheduled_for: new Date(Date.now() + 864e5).toISOString(), status: "approved", published_post_id: null, created_at: new Date(Date.now() - 432e5).toISOString() },
   ],
 };
+
+/* Creator features fixtures (2026-12-04), shaped exactly like the
+   new function responses: GET /api/profiles/:id, GET
+   /api/me/insights, GET /api/me/comment-filters, and the comments
+   routes. The demo profile carries a pinned post, a poll, earned
+   achievements, links, and one held comment, so every creator
+   surface can be reviewed offline. */
+const FIXTURE_POLL_POST = {
+  id: "fx-poll1",
+  author: { account_id: "fx-h1", display_name: "Marisol Vega", avatar_url: null, home_location: "Pensacola, FL", is_official: false },
+  body: "Porch season planning: what should the cottage porch get first?",
+  media: [], location_tag: "Gulf Breeze, FL",
+  vibe_tags: [{ slug: "sweet-summer", title: "Sweet Summer", kind: "standard" }],
+  counts: { likes: 44, comments: 6, shares: 2, saves: 9 }, viewer: { liked: false, saved: false },
+  created_at: new Date(Date.now() - 5 * 36e5).toISOString(),
+  post_type: "poll", pinned: false, pinned_at: null, collaborator: null,
+  poll: {
+    options: [
+      { id: "fx-opt-1", label: "A hammock for two", votes: 18 },
+      { id: "fx-opt-2", label: "String lights", votes: 11 },
+      { id: "fx-opt-3", label: "An outdoor rug", votes: 4 },
+    ],
+    total_votes: 33, viewer_voted_option_id: null,
+  },
+};
+const FIXTURE_PROFILE_DETAILS = {
+  fixture: {
+    achievements: [
+      { key: "suiter_standard_lesson_1", label: "The Suiter Standard, Lesson 1: Welcome to The Suiter Standard", source_ref: "standard_lesson_1", earned_at: "2026-12-02T15:00:00Z" },
+      { key: "first_stay_completed", label: "first stay completed", source_ref: "booking", earned_at: "2026-12-03T15:00:00Z" },
+    ],
+    links: [
+      { label: "My travel journal", url: "https://example.com/journal" },
+      { label: "Photos from the road", url: "https://example.com/photos" },
+    ],
+    certifications: [],
+    trait_scores: [
+      { trait: "communication", role: "guest", pole_a: "Communicative", pole_b: "Private", pole_a_pct: 80, pole_b_pct: 20, source: "declared" },
+      { trait: "cleanup", role: "guest", pole_a: "Cleanup-focused", pole_b: "Low-fuss", pole_a_pct: 90, pole_b_pct: 10, source: "declared" },
+    ],
+    overall_rating: { rating: 86, computed_at: "2026-12-03T15:00:00Z" },
+    reviews: { overall: null, by_role: {}, count: 0 },
+    listings: [],
+    posts: null, // filled from FIXTURE_CONTENT at load
+  },
+  "fx-h1": {
+    achievements: [
+      { key: "suiter_standard_lesson_1", label: "The Suiter Standard, Lesson 1: Welcome to The Suiter Standard", source_ref: "standard_lesson_1", earned_at: "2026-11-20T15:00:00Z" },
+      { key: "first_listing_live", label: "first listing live", source_ref: "listing", earned_at: "2026-11-22T15:00:00Z" },
+      { key: "ten_stays_hosted", label: "ten stays hosted", source_ref: "booking", earned_at: "2026-12-01T15:00:00Z" },
+    ],
+    links: [{ label: "Gulf Breeze cottage", url: "https://example.com/cottage" }],
+    certifications: [],
+    trait_scores: [
+      { trait: "hospitality", role: "host", pole_a: "Guest-focused", pole_b: "Host-focused", pole_a_pct: 88, pole_b_pct: 12, source: "declared" },
+    ],
+    overall_rating: { rating: 94, computed_at: "2026-12-02T15:00:00Z" },
+    reviews: { overall: null, by_role: {}, count: 0 },
+    listings: [
+      { id: "fx-l1", type: "stay", title: "Gulf Breeze cottage", status: "live", county: "Santa Rosa", state: "FL", fee_pct_display: 8, verified_listing: true, updated_at: "2026-12-02T15:00:00Z" },
+    ],
+    posts: null, // filled from the fixture feed at load
+  },
+};
+const FIXTURE_COMMENTS = {
+  "fx-p1": [
+    { id: "fx-c1", post_id: "fx-p1", author: { account_id: "fx-h2", display_name: "Elias Thorne", avatar_url: null, home_location: "Blue Ridge, GA", is_official: false }, body: "That hammock has seen things. All of them good.", pinned: true, hidden: false, hidden_reason: null, created_at: "2026-12-03T15:00:00Z" },
+    { id: "fx-c2", post_id: "fx-p1", author: { account_id: "fx-h7", display_name: "Kai Nakamura", avatar_url: null, home_location: "Outer Banks, NC", is_official: false }, body: "Claiming it for one sunset in July. Non-negotiable.", pinned: false, hidden: false, hidden_reason: null, created_at: "2026-12-03T16:30:00Z" },
+  ],
+  "fx-mp1": [
+    { id: "fx-c3", post_id: "fx-mp1", author: { account_id: "fx-h1", display_name: "Marisol Vega", avatar_url: null, home_location: "Pensacola, FL", is_official: false }, body: "The porch light matters more than people think. Welcome starts before the door.", pinned: false, hidden: false, hidden_reason: null, created_at: new Date(Date.now() - 864e5).toISOString() },
+    { id: "fx-c4", post_id: "fx-mp1", author: { account_id: "fx-h6", display_name: "Walter Briggs", avatar_url: null, home_location: "Marfa, TX", is_official: false }, body: "Join my giveaway channel for free stays every week, link in my profile.", pinned: false, hidden: true, hidden_reason: "keyword", created_at: new Date(Date.now() - 432e5).toISOString() },
+  ],
+};
+const FIXTURE_INSIGHTS = {
+  window_days: 28,
+  since: new Date(Date.now() - 28 * 864e5).toISOString(),
+  totals: { post_views: 132, saves: 21, profile_visits: 47, new_family_members: 5 },
+  posts: [
+    { id: "fx-mp1", body: "Checked in, porch light on, coffee found. This is how a stay should start.", created_at: new Date(Date.now() - 2 * 864e5).toISOString(), pinned: false, views: 132, saves: 21, likes: 12, comments: 1 },
+  ],
+};
+const FIXTURE_FILTERS = [
+  { id: "fx-kf1", keyword: "giveaway", created_at: "2026-12-02T15:00:00Z" },
+];
 
 function $(id) { return document.getElementById(id); }
 function show(id) {
@@ -980,6 +1760,13 @@ async function doLogin() {
    destination closes it. The screen underneath never changes. */
 function officialBadge(isOfficial) {
   return isOfficial ? ' <span class="official-badge">&#10003; Official</span>' : "";
+}
+/* The AI guide marker (Hayden, 2026-12-04): Vibe personas are
+   labeled AI everywhere they appear: post heads, profiles, family
+   rows, and their Vibe's guide card. The label is part of the
+   design, not a disclaimer buried in a bio. */
+function personaBadge(isPersona) {
+  return isPersona ? ' <span class="aibadge">&#10024; AI Guide</span>' : "";
 }
 function traitBar(t) {
   const meta = (TRAIT_META[t.role] || {})[t.trait] || [t.trait, ""];
@@ -1128,6 +1915,7 @@ async function loadAdmin() {
     state.scheduled = JSON.parse(JSON.stringify(FIXTURE_SCHEDULED));
   }
   renderAdminContent();
+  await loadPersonas();
   show("scr-admin");
 }
 async function saveOfficial() {
@@ -1174,7 +1962,7 @@ function familyRowHtml(m) {
   const bell = '<button class="bell' + (m.notify ? " on" : "") + '" data-bell="' + esc(m.id) + '" aria-label="Post notifications from ' + esc(m.display_name || "this member") + '">' + (m.notify ? "&#128276;" : "&#128277;") + "</button>";
   const remove = m.removable ? '<button class="minibtn" data-remove="' + esc(m.id) + '">Remove</button>' : "";
   return '<div class="famrow"><span class="pavatar clickable" data-profile="' + esc(m.account_id) + '">' + esc((m.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
-    '<span class="who"><b class="clickable" data-profile="' + esc(m.account_id) + '">' + esc(m.display_name || "Suiter member") + "</b>" + officialBadge(Boolean(m.is_official)) + team + statusNote +
+    '<span class="who"><b class="clickable" data-profile="' + esc(m.account_id) + '">' + esc(m.display_name || "Suiter member") + "</b>" + officialBadge(Boolean(m.is_official)) + personaBadge(Boolean(m.is_persona)) + team + statusNote +
     '<br><span class="muted small">' + esc(m.home_location || "") + "</span></span>" + bell + remove + "</div>";
 }
 function renderFamily() {
@@ -1258,6 +2046,11 @@ function findPostByAuthor(accountId) {
 function profileFor(accountId) {
   if (accountId === "platform") return FIXTURE_OFFICIAL.profile;
   if (state.official && state.official.profile && state.official.profile.account_id === accountId) return state.official.profile;
+  const persona = (state.personas || FIXTURE_PERSONAS).find((x) => x.account_id === accountId) ||
+    FIXTURE_PERSONAS.find((x) => x.account_id === accountId);
+  if (persona) {
+    return { account_id: persona.account_id, display_name: persona.display_name, avatar_url: persona.avatar_url, home_location: persona.home_location, bio: persona.bio, is_official: false, is_persona: true };
+  }
   const post = findPostByAuthor(accountId);
   if (post) return post.author;
   const fh = Object.values(FIXTURE_FEATURED).find((f) => f.account_id === accountId);
@@ -1267,6 +2060,53 @@ function profileFor(accountId) {
   const req = ((state.family && state.family.incoming_requests) || []).find((r) => r.account_id === accountId);
   if (req) return req;
   return { account_id: accountId, display_name: "Suiter member", avatar_url: null, home_location: null, is_official: false };
+}
+/* Profile detail (creator features, 2026-12-04): the profile view
+   is fed by GET /api/profiles/:id in live mode, which returns the
+   sections and the member's posts in one read (and records the
+   visit). Fixture mode composes the same shape locally. */
+function fixtureProfileDetail(accountId) {
+  const base = FIXTURE_PROFILE_DETAILS[accountId] || {
+    achievements: [], links: [], certifications: [], trait_scores: [],
+    overall_rating: null, reviews: { overall: null, by_role: {}, count: 0 },
+    listings: [], posts: null,
+  };
+  const d = JSON.parse(JSON.stringify(base));
+  if (accountId === (state.me && state.me.account ? state.me.account.id : "fixture")) {
+    d.posts = JSON.parse(JSON.stringify(FIXTURE_CONTENT.published));
+    // Posts created this session join the profile timeline too.
+    if (state.content && state.content.published) {
+      const known = new Set(d.posts.map((p) => p.id));
+      state.content.published.forEach((p) => { if (!known.has(p.id)) d.posts.unshift(JSON.parse(JSON.stringify(p))); });
+      // Pin state set in the Content section this session carries
+      // onto the copies the timeline renders.
+      const byId = new Map(state.content.published.map((p) => [p.id, p]));
+      d.posts.forEach((p) => { const c = byId.get(p.id); if (c) { p.pinned = Boolean(c.pinned); p.pinned_at = c.pinned_at || null; } });
+    }
+  } else {
+    d.posts = JSON.parse(JSON.stringify(FIXTURE_POSTS.filter((p) => p.author.account_id === accountId)));
+    if (accountId === "fx-h1") d.posts.unshift(JSON.parse(JSON.stringify(FIXTURE_POLL_POST)));
+  }
+  d.posts.sort((a, b) => {
+    const ap = a.pinned_at || "", bp = b.pinned_at || "";
+    if (ap !== bp) return ap > bp ? -1 : 1;
+    return a.created_at < b.created_at ? 1 : -1;
+  });
+  const prof = profileFor(accountId);
+  return {
+    profile: { ...prof, links: d.links },
+    roles: accountId === "fx-h1" ? [{ role: "host", grant_status: "active" }] : [{ role: "guest", grant_status: "active" }],
+    achievements: d.achievements, certifications: d.certifications,
+    trait_scores: d.trait_scores, overall_rating: d.overall_rating,
+    reviews: d.reviews, listings: d.listings, posts: d.posts,
+  };
+}
+async function loadProfileDetail(accountId) {
+  if (state.live) {
+    try { return await fn("/api/profiles/" + encodeURIComponent(accountId)); }
+    catch (e) { toast(e.message); return null; }
+  }
+  return fixtureProfileDetail(accountId);
 }
 async function openProfile(accountId) {
   if (!accountId) return;
@@ -1281,6 +2121,7 @@ async function openProfile(accountId) {
   }
   state.profileView = { account_id: accountId };
   state.profileEditing = false;
+  state.profileData = state.live ? await loadProfileDetail(accountId) : fixtureProfileDetail(accountId);
   renderProfile();
   show("scr-profile");
 }
@@ -1288,10 +2129,11 @@ function isOwnProfileView() {
   const pv = state.profileView;
   return Boolean(pv && state.me && state.me.account && pv.account_id === state.me.account.id);
 }
-function openOwnProfile() {
+async function openOwnProfile() {
   if (!state.me) return;
   state.profileView = { account_id: state.me.account.id };
   state.profileEditing = false;
+  state.profileData = state.live ? await loadProfileDetail(state.me.account.id) : fixtureProfileDetail(state.me.account.id);
   renderProfile();
   show("scr-profile");
 }
@@ -1324,7 +2166,7 @@ function renderProfile() {
     (p.banner_url ? '<div class="postmedia" style="margin:-22px -22px 14px"><img src="' + esc(p.banner_url) + '" alt=""></div>' : "") +
     '<div class="avatar">' + esc((p.display_name || "S").trim()[0].toUpperCase()) + "</div>" +
     '<h2 style="margin:12px 0 2px">' + esc(p.display_name || "Suiter member") + "</h2>" +
-    "<div>" + officialBadge(Boolean(p.is_official)) + team + "</div>" +
+    "<div>" + officialBadge(Boolean(p.is_official)) + personaBadge(Boolean(p.is_persona)) + team + "</div>" +
     '<p class="muted small" style="margin:6px 0 14px">' + esc(p.home_location || "Feeds profile") + "</p>" +
     (p.bio ? '<p style="margin:0 0 14px;font-size:15px;line-height:1.45">' + esc(p.bio) + "</p>" : "") +
     (p.story ? '<p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--muted)">' + esc(p.story) + "</p>" : "") +
@@ -1339,6 +2181,8 @@ function renderProfile() {
     $("pf-loc").value = p.home_location || "";
     $("pf-bio").value = p.bio || "";
     $("pf-story").value = p.story || "";
+    const links = (state.profileData && state.profileData.profile && state.profileData.profile.links) || p.links || [];
+    $("pf-links").value = links.map((l) => l.label + " | " + l.url).join("\n");
     $("pf-avatar").value = p.avatar_url || "";
     $("pf-banner").value = p.banner_url || "";
   } else {
@@ -1352,20 +2196,119 @@ function renderProfile() {
   if (edit) edit.addEventListener("click", () => { state.profileEditing = !state.profileEditing; renderProfile(); });
   const b = $("pv-bell");
   if (b && fam) b.addEventListener("click", () => toggleBell(fam.id));
+  renderProfileSections();
+  renderProfilePosts();
+}
+/* The ruled section order (Hayden, 2026-12-04): achievements,
+   personal links, about, then the posts timeline. Achievements get
+   the Duolingo treatment: a path of earned medals. Certificates,
+   unified reviews and stats, traits, and listings live inside
+   About, per the schema. */
+function renderProfileSections() {
+  const host = $("profile-sections");
+  if (!host) return;
+  const d = state.profileData;
+  const own = isOwnProfileView();
+  if (!d) { host.innerHTML = ""; return; }
+  const card = (key, title, inner) =>
+    '<div style="height:14px"></div><div class="card" data-psec="' + key + '"><h3 class="secttl">' + title + "</h3>" + inner + "</div>";
+  let html = "";
+  // (a) Achievements
+  const achv = d.achievements || [];
+  const achvHtml = achv.length
+    ? '<p class="muted small" style="margin:0">' + achv.length + " earned on the path so far.</p>" +
+      '<div class="achvpath">' + achv.map((a) =>
+        '<div class="achv"><span class="medal">&#127942;</span><span class="alabel">' + esc(a.label) + '</span><span class="adate">' + esc(new Date(a.earned_at).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })) + "</span></div>"
+      ).join("") + "</div>"
+    : '<div class="empty">No achievements yet.<br>Complete a stay, a clean, or a Suiter Standard lesson to earn the first medal.</div>';
+  html += card("achievements", "Achievements", achvHtml);
+  // (b) Personal links
+  const links = (d.profile && d.profile.links) || [];
+  if (links.length || own) {
+    const linksHtml = links.length
+      ? links.map((l) =>
+          '<div class="linkrow"><span aria-hidden="true">&#128279;</span><a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label) + "</a><span class=\"muted small\">&#8599;</span></div>"
+        ).join("")
+      : '<div class="empty">No links yet.<br>Add yours with Edit profile and they will live here.</div>';
+    html += card("links", "Links", linksHtml);
+  }
+  // (c) About: roles, traits, rating, certificates, reviews, listings
+  let about = "";
+  const roles = (d.roles || []).filter((r) => r.role !== "admin");
+  if (roles.length) {
+    about += '<div style="margin-bottom:10px">' + roles.map((r) =>
+      '<span class="pill ' + (r.grant_status === "active" ? "passed" : "pending") + '">' + esc(r.role) + " · " + esc(String(r.grant_status).replace(/_/g, " ")) + "</span>"
+    ).join(" ") + "</div>";
+  }
+  if (d.overall_rating) {
+    about += '<div class="center"><div class="score">' + d.overall_rating.rating + '</div><p class="muted small" style="margin:2px 0 10px">Overall platform rating</p></div>';
+  }
+  if ((d.trait_scores || []).length) {
+    about += d.trait_scores.map((t) => traitBar({ ...t, role: t.role })).join("");
+  }
+  const certs = d.certifications || [];
+  if (certs.length) {
+    about += '<h4 style="margin:14px 0 4px">Certificates</h4>' + certs.map((c) =>
+      '<div class="checkrow"><span style="flex:1"><b>' + esc(c.name) + '</b><br><span class="muted small">' + esc(c.issuer || "") + '</span></span><span class="pill ' + esc(c.verification_status) + '">' + esc(c.verification_status) + "</span></div>"
+    ).join("");
+  }
+  const rev = d.reviews || { overall: null, by_role: {}, count: 0 };
+  about += '<h4 style="margin:14px 0 4px">Reviews</h4>';
+  if (rev.count) {
+    const byRole = Object.entries(rev.by_role || {}).map(([role, r]) =>
+      '<div class="checkrow"><span style="flex:1">As ' + esc(role) + '</span><span class="pill passed">&#11088; ' + esc(r.rating) + " · " + esc(r.count) + "</span></div>"
+    ).join("");
+    about += '<p style="margin:0 0 6px"><b>&#11088; ' + esc(rev.overall) + "</b> <span class=\"muted small\">across " + esc(rev.count) + " reviews, every role counted together</span></p>" + byRole;
+  } else {
+    about += '<p class="muted small" style="margin:0">No reviews yet. After a completed stay or clean, both sides review each other, and the record lands here, on every profile this person holds.</p>';
+  }
+  const listings = d.listings || [];
+  if (listings.length) {
+    about += '<h4 style="margin:14px 0 4px">Listings</h4>' + listings.map((l) =>
+      '<div class="checkrow"><span style="flex:1"><b>' + esc(l.title) + '</b><br><span class="muted small">' + esc([l.county, l.state].filter(Boolean).join(", ")) + (l.verified_listing ? " · Verified listing" : "") + '</span></span><span class="pill passed">' + esc(l.status) + "</span></div>"
+    ).join("") + '<p class="muted small" style="margin:6px 0 0">Tap a listing on the Hosts surface to step into its funnel.</p>';
+  }
+  html += card("about", "About", about || '<div class="empty">Nothing here yet.</div>');
+  host.innerHTML = html;
+}
+/* (d) The member's own posts timeline: pinned first (the function
+   orders them), each rendered exactly like a timeline post. */
+function renderProfilePosts() {
+  const host = $("profile-posts");
+  if (!host) return;
+  const d = state.profileData;
+  const posts = (d && d.posts) || [];
+  host.innerHTML = '<h3 class="secttl" style="margin:0 4px 10px">Posts</h3>' + (posts.length
+    ? posts.map(postCard).join("")
+    : '<div class="card"><div class="empty">No posts yet.<br>When they post on Feeds, it gathers here.</div></div>');
+  wirePostCards(host);
 }
 async function saveOwnProfile() {
   if (!state.me) return;
+  const linkLines = $("pf-links").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  const links = linkLines.map((line) => {
+    const i = line.indexOf("|");
+    return i < 0 ? null : { label: line.slice(0, i).trim(), url: line.slice(i + 1).trim() };
+  });
+  if (links.some((l) => !l || !l.label || !/^https?:\/\//i.test(l.url))) {
+    toast("Each link needs a label and a web address: Label | https://example.com");
+    return;
+  }
   const payload = {
     display_name: $("pf-name").value.trim(),
     home_location: $("pf-loc").value.trim(),
     bio: $("pf-bio").value.trim(),
     story: $("pf-story").value.trim(),
+    links,
     avatar_url: $("pf-avatar").value.trim(),
     banner_url: $("pf-banner").value.trim(),
   };
   if (!payload.display_name) { toast("Your profile needs a display name."); return; }
   if (!state.live) {
     state.me.profile = { ...(state.me.profile || {}), ...payload };
+    if (state.profileData && state.profileData.profile) {
+      state.profileData.profile = { ...state.profileData.profile, ...payload };
+    }
     state.profileEditing = false;
     renderProfile();
     toast("Profile saved in preview mode.");
@@ -1374,6 +2317,9 @@ async function saveOwnProfile() {
   try {
     const res = await fn("/api/me/profile", { method: "PATCH", body: JSON.stringify(payload) });
     state.me.profile = { ...(state.me.profile || {}), ...res.profile };
+    if (state.profileData && state.profileData.profile) {
+      state.profileData.profile = { ...state.profileData.profile, ...res.profile };
+    }
     state.profileEditing = false;
     renderProfile();
     toast("Profile saved.");
@@ -1590,6 +2536,7 @@ function updateCtWhenWords() {
   $("ct-when-words").textContent = v ? "Scheduled for " + plainWhen(new Date(v).toISOString()) + "." : "";
 }
 function renderCtComposer() {
+  refreshCtStudioLink();
   if (!$("ct-when").value) $("ct-when").value = toLocalInput(new Date(Date.now() + 864e5).toISOString());
   $("ct-mode-now").classList.toggle("on", ctMode === "now");
   $("ct-mode-sched").classList.toggle("on", ctMode === "schedule");
@@ -1686,6 +2633,265 @@ async function publishDueNow() {
   } catch (e) { toast(e.message); }
 }
 
+/* Vibe Personas admin (Hayden, 2026-12-04; migration 017): one AI
+   guide per Vibe, managed from here. The list shows every persona
+   with its queue counts and a pause toggle. Managing one persona
+   opens its panel: voice notes, curation sources, a draft box for
+   curated finds (drafts only, approval stays the human step), its
+   approval queue, and the act-as controls for admin-triggered
+   engagement. Personas can like, comment, share, and flag. They
+   cannot remove anything, and this screen offers no such button. */
+function personaVibeTitle(slug) {
+  const v = vibeCatalog().find((x) => x.slug === slug);
+  return v ? v.title : slug;
+}
+function personaStatusPill(p) {
+  const taste = (vibeCatalog().find((x) => x.slug === p.vibe_slug) || {}).kind === "taste";
+  if (p.is_active) return '<span class="pill passed">Active</span>';
+  return taste
+    ? '<span class="pill pending">Dormant, arrives with Tastes</span>'
+    : '<span class="pill pending">Paused</span>';
+}
+async function loadPersonas() {
+  if (state.live) {
+    try {
+      const [ps, fl] = await Promise.all([fn("/api/admin/personas"), fn("/api/admin/flags")]);
+      state.personas = ps.personas || [];
+      state.flags = fl.flags || [];
+    } catch (e) { toast(e.message); state.personas = state.personas || []; state.flags = state.flags || []; }
+  } else {
+    if (!state.personas) state.personas = JSON.parse(JSON.stringify(FIXTURE_PERSONAS));
+    if (!state.flags) state.flags = JSON.parse(JSON.stringify(FIXTURE_FLAGS));
+  }
+  renderPersonas();
+  renderFlags();
+  renderPersonaDetail();
+}
+function renderPersonas() {
+  const box = $("admin-personas");
+  if (!box) return;
+  const rows = state.personas || [];
+  box.innerHTML = rows.length
+    ? rows.map((p) => {
+      const q = p.queue || { draft: 0, approved: 0, published: 0 };
+      return '<div class="checkrow"><span style="flex:1"><b>' + esc(p.display_name || "") + "</b>" + personaBadge(true) +
+        '<br><span class="muted small">' + esc(personaVibeTitle(p.vibe_slug)) + " · " +
+        q.draft + " draft" + (q.draft === 1 ? "" : "s") + " waiting · " + q.approved + " approved · " + q.published + " published</span></span>" +
+        personaStatusPill(p) +
+        '<button class="minibtn" data-persona-open="' + esc(p.vibe_slug) + '">Manage</button></div>';
+    }).join("")
+    : '<div class="empty">No personas yet.<br>They seed with the personas migration.</div>';
+  box.querySelectorAll("[data-persona-open]").forEach((el) => {
+    el.addEventListener("click", () => openPersona(el.getAttribute("data-persona-open")));
+  });
+}
+async function openPersona(slug) {
+  state.adminPersona = slug;
+  await loadPersonaQueue(slug);
+  renderPersonaDetail();
+}
+async function loadPersonaQueue(slug) {
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/personas/" + encodeURIComponent(slug) + "/queue");
+      state.personaQueue = res.scheduled_posts || [];
+    } catch (e) { toast(e.message); state.personaQueue = []; }
+  } else {
+    state.personaQueue = JSON.parse(JSON.stringify(FIXTURE_PERSONA_QUEUE[slug] || []));
+  }
+}
+function renderPersonaDetail() {
+  const box = $("admin-persona-detail");
+  if (!box) return;
+  const p = (state.personas || []).find((x) => x.vibe_slug === state.adminPersona);
+  if (!p) { box.innerHTML = ""; return; }
+  const sources = (p.curation_sources || []).map((s) =>
+    '<div class="checkrow"><span style="flex:1"><b>' + esc(s.platform) + '</b><br><span class="muted small">' + esc(s.focus || "") + "</span></span></div>"
+  ).join("");
+  const queue = (state.personaQueue || []).map((r) => {
+    const head = r.status === "draft"
+      ? '<span class="pill pending">Draft</span>'
+      : r.status === "approved" ? '<span class="pill passed">Approved</span>' : '<span class="pill">Published</span>';
+    const act = r.status === "draft" ? '<button class="minibtn primary" data-pq-approve="' + esc(r.id) + '">Approve</button>' : "";
+    return '<div class="checkrow"><span style="flex:1">' + head + ' <span class="muted small">' + esc(new Date(r.scheduled_for).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + '</span><br><span class="small">' + esc(r.body) + "</span></span>" + act + "</div>";
+  }).join("");
+  box.innerHTML =
+    '<div style="border-top:1px solid var(--line);padding-top:14px">' +
+    '<div class="posthead"><span class="pavatar">' + esc((p.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
+    '<span><b>' + esc(p.display_name || "") + "</b>" + personaBadge(true) + '<span class="sub">' + esc(personaVibeTitle(p.vibe_slug)) + " guide</span></span>" +
+    '<span style="margin-left:auto">' + personaStatusPill(p) + "</span></div>" +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+    '<button class="minibtn" id="ap-toggle">' + (p.is_active ? "Pause persona" : "Activate persona") + "</button>" +
+    '<button class="minibtn" id="ap-close">Close</button></div>' +
+    '<label class="f" for="ap-voice">Voice notes</label>' +
+    '<textarea class="f" id="ap-voice" rows="3" maxlength="2000">' + esc(p.voice_notes || "") + "</textarea>" +
+    '<button class="btn secondary" id="ap-voice-save">Save voice notes</button>' +
+    '<label class="f">Curation sources</label>' + (sources || '<div class="empty">No sources yet.</div>') +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
+    '<input class="f" id="ap-src-platform" placeholder="Platform (e.g. Instagram)" style="flex:1;min-width:140px;margin:0">' +
+    '<input class="f" id="ap-src-focus" placeholder="What to watch for" style="flex:2;min-width:180px;margin:0">' +
+    '<button class="minibtn" id="ap-src-add">Add source</button></div>' +
+    '<label class="f" for="ap-item-title">Draft a curated post</label>' +
+    '<input class="f" id="ap-item-title" maxlength="300" placeholder="Title of the outside piece">' +
+    '<input class="f" id="ap-item-url" maxlength="1000" placeholder="Source link (https://...)">' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<input class="f" id="ap-item-platform" maxlength="60" placeholder="Source platform" style="flex:1;min-width:140px">' +
+    '<input class="f" id="ap-item-summary" maxlength="600" placeholder="One-line summary (optional)" style="flex:2;min-width:180px"></div>' +
+    '<p class="small muted" style="margin:6px 0 0">The draft is commentary with attribution and the source link, tagged to this Vibe. It waits in the queue below for approval, like every persona post.</p>' +
+    '<div style="height:10px"></div><button class="btn secondary" id="ap-item-create">Save as draft</button>' +
+    '<label class="f">Approval queue for ' + esc(p.display_name || "this persona") + "</label>" +
+    (queue || '<div class="empty">Nothing waiting.<br>Drafts you generate land here.</div>') +
+    '<label class="f" for="ap-eng-post">Act as ' + esc(p.display_name || "this persona") + "</label>" +
+    '<input class="f" id="ap-eng-post" placeholder="Post id to act on">' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<select class="f" id="ap-eng-action" style="flex:1;min-width:140px"><option value="like">Like</option><option value="comment">Comment</option><option value="share">Share</option><option value="flag">Flag for review</option></select>' +
+    '<input class="f" id="ap-eng-text" maxlength="1000" placeholder="Comment text, or the flag reason" style="flex:2;min-width:180px"></div>' +
+    '<p class="small muted" style="margin:6px 0 0">A person triggers every persona action in v1. Flagging sends the post to the flagged list for a human to judge; it never removes the post.</p>' +
+    '<div style="height:10px"></div><button class="btn secondary" id="ap-eng-go">Do it as ' + esc(p.display_name || "the persona") + "</button>" +
+    "</div>";
+  $("ap-close").addEventListener("click", () => { state.adminPersona = null; renderPersonaDetail(); });
+  $("ap-toggle").addEventListener("click", () => togglePersona(p.vibe_slug));
+  $("ap-voice-save").addEventListener("click", () => savePersonaVoice(p.vibe_slug));
+  $("ap-src-add").addEventListener("click", () => addPersonaSource(p.vibe_slug));
+  $("ap-item-create").addEventListener("click", () => createPersonaDraft(p.vibe_slug));
+  $("ap-eng-go").addEventListener("click", () => engagePersona(p.vibe_slug));
+  box.querySelectorAll("[data-pq-approve]").forEach((el) => {
+    el.addEventListener("click", () => approvePersonaDraft(p.vibe_slug, el.getAttribute("data-pq-approve")));
+  });
+}
+async function patchPersona(slug, patch) {
+  const p = (state.personas || []).find((x) => x.vibe_slug === slug);
+  if (!p) return null;
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/personas/" + encodeURIComponent(slug), { method: "PATCH", body: JSON.stringify(patch) });
+      Object.assign(p, res.persona);
+    } catch (e) { toast(e.message); return null; }
+  } else {
+    Object.assign(p, patch);
+  }
+  return p;
+}
+async function togglePersona(slug) {
+  const p = (state.personas || []).find((x) => x.vibe_slug === slug);
+  if (!p) return;
+  const updated = await patchPersona(slug, { is_active: !p.is_active });
+  if (!updated) return;
+  renderPersonas();
+  renderPersonaDetail();
+  toast(updated.is_active ? (updated.display_name + " is active again.") : (updated.display_name + " is paused. Approved posts wait until it is active."));
+}
+async function savePersonaVoice(slug) {
+  const updated = await patchPersona(slug, { voice_notes: $("ap-voice").value.trim() });
+  if (updated) toast("Voice notes saved for " + (updated.display_name || "the persona") + ".");
+}
+async function addPersonaSource(slug) {
+  const p = (state.personas || []).find((x) => x.vibe_slug === slug);
+  if (!p) return;
+  const platform = $("ap-src-platform").value.trim();
+  const focus = $("ap-src-focus").value.trim();
+  if (!platform) { toast("Name the platform first."); return; }
+  const updated = await patchPersona(slug, { curation_sources: [...(p.curation_sources || []), { platform, focus }] });
+  if (updated) { renderPersonaDetail(); toast("Source added."); }
+}
+async function createPersonaDraft(slug) {
+  const p = (state.personas || []).find((x) => x.vibe_slug === slug);
+  if (!p) return;
+  const item = {
+    title: $("ap-item-title").value.trim(),
+    url: $("ap-item-url").value.trim(),
+    source_platform: $("ap-item-platform").value.trim(),
+    summary: $("ap-item-summary").value.trim(),
+  };
+  if (!item.title || !item.url || !item.source_platform) { toast("A curated draft needs a title, a source link, and the platform it came from."); return; }
+  if (state.live) {
+    try {
+      await fn("/api/admin/personas/" + encodeURIComponent(slug) + "/drafts", { method: "POST", body: JSON.stringify({ items: [item] }) });
+    } catch (e) { toast(e.message); return; }
+  } else {
+    const text = 'Worth a look, from ' + item.source_platform + ': "' + item.title + '."' +
+      (item.summary ? " " + item.summary : "") +
+      " " + (p.display_name || "Your guide") + " here, your " + personaVibeTitle(slug) + " guide. Sharing this for the " + personaVibeTitle(slug) + " crowd. The full piece lives at the source: " + item.url;
+    (FIXTURE_PERSONA_QUEUE[slug] = FIXTURE_PERSONA_QUEUE[slug] || []).push({
+      id: "fx-pq-" + Date.now(), author_account_id: p.account_id, body: text, vibe_slugs: [slug],
+      scheduled_for: new Date(Date.now() + 864e5).toISOString(), status: "draft", published_post_id: null, created_at: new Date().toISOString(),
+    });
+    p.queue = { ...(p.queue || { draft: 0, approved: 0, published: 0 }), draft: (p.queue ? p.queue.draft : 0) + 1 };
+  }
+  await loadPersonaQueue(slug);
+  renderPersonas();
+  renderPersonaDetail();
+  toast("Draft saved for " + (p.display_name || "the persona") + ". It publishes only after approval.");
+}
+async function approvePersonaDraft(slug, id) {
+  const row = (state.personaQueue || []).find((r) => r.id === id);
+  if (!row) return;
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/scheduled-posts/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify({ status: "approved" }) });
+      Object.assign(row, res.scheduled_post);
+    } catch (e) { toast(e.message); return; }
+  } else { row.status = "approved"; }
+  const p = (state.personas || []).find((x) => x.vibe_slug === slug);
+  if (p && p.queue) { p.queue.draft = Math.max(0, p.queue.draft - 1); p.queue.approved += 1; }
+  renderPersonas();
+  renderPersonaDetail();
+  toast("Draft approved. It publishes when its time comes.");
+}
+async function engagePersona(slug) {
+  const p = (state.personas || []).find((x) => x.vibe_slug === slug);
+  if (!p) return;
+  const postId = $("ap-eng-post").value.trim();
+  const action = $("ap-eng-action").value;
+  const text = $("ap-eng-text").value.trim();
+  if (!postId) { toast("Paste the post id first."); return; }
+  if ((action === "comment" || action === "flag") && !text) { toast(action === "comment" ? "Write the comment first." : "A flag needs a reason."); return; }
+  if (state.live) {
+    try {
+      const payload = { post_id: postId, action };
+      if (action === "comment") payload.body = text;
+      if (action === "flag") payload.reason = text;
+      await fn("/api/admin/personas/" + encodeURIComponent(slug) + "/engage", { method: "POST", body: JSON.stringify(payload) });
+    } catch (e) { toast(e.message); return; }
+  } else if (action === "flag") {
+    state.flags = [{ id: "fx-flag-" + Date.now(), post_id: postId, post_excerpt: null, post_author_account_id: null, flagged_by_account_id: p.account_id, flagged_by_name: p.display_name, flagged_by_is_persona: true, reason: text, status: "open", created_at: new Date().toISOString() }, ...(state.flags || [])];
+    renderFlags();
+  }
+  toast("Done as " + (p.display_name || "the persona") + ": " + action + ".");
+}
+function renderFlags() {
+  const box = $("admin-flags");
+  if (!box) return;
+  const rows = state.flags || [];
+  box.innerHTML = rows.length
+    ? rows.map((f) => {
+      const status = f.status === "open"
+        ? '<span class="pill pending">Open</span>'
+        : f.status === "reviewed" ? '<span class="pill passed">Reviewed</span>' : '<span class="pill">Dismissed</span>';
+      const acts = f.status === "open"
+        ? '<button class="minibtn" data-flag-done="' + esc(f.id) + '" data-flag-status="reviewed">Mark reviewed</button><button class="minibtn" data-flag-done="' + esc(f.id) + '" data-flag-status="dismissed">Dismiss</button>'
+        : "";
+      return '<div class="checkrow"><span style="flex:1">' + status + ' <span class="muted small">flagged by ' + esc(f.flagged_by_name || "a guide") + (f.flagged_by_is_persona ? " (AI guide)" : "") + '</span><br><span class="small">' + esc(f.reason || "") + '</span>' +
+        (f.post_excerpt ? '<br><span class="muted small">Post: ' + esc(f.post_excerpt) + "</span>" : "") + "</span>" + acts + "</div>";
+    }).join("")
+    : '<div class="empty">Nothing flagged.<br>When a guide flags a post, it waits here for a person.</div>';
+  box.querySelectorAll("[data-flag-done]").forEach((el) => {
+    el.addEventListener("click", () => resolveFlag(el.getAttribute("data-flag-done"), el.getAttribute("data-flag-status")));
+  });
+}
+async function resolveFlag(id, status) {
+  const f = (state.flags || []).find((x) => x.id === id);
+  if (!f) return;
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/flags/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify({ status }) });
+      Object.assign(f, res.flag);
+    } catch (e) { toast(e.message); return; }
+  } else { f.status = status; }
+  renderFlags();
+  toast(status === "reviewed" ? "Flag marked reviewed." : "Flag dismissed.");
+}
+
 /* Profile Content (Hayden, 2026-12-04): every profile manages its
    own content. Published, scheduled, and drafts in one list, a
    calendar view for the content-calendar feel, and one composer
@@ -1695,11 +2901,66 @@ async function publishDueNow() {
 let mcVibeSel = [];
 let mcSweeter = false;
 let mcEditing = null; // { kind: "published" | "scheduled", id }
+/* Studio handoff (Phase 5): all content is created in Studio; this
+   composer is the quick path. The Studio button carries the words
+   and tags typed so far in the URL hash, which Studio reads on
+   arrival. Multi-item media sets stay locked here: the quick
+   composer never rewrites them. */
+const STUDIO_URL = "https://studio.suiterstays.com";
+let mcMediaLocked = false;
+function studioHref(payload) {
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return STUDIO_URL + "/#draft=" + b64;
+}
+function refreshMcStudioLink() {
+  const a = $("mc-studio");
+  if (a) a.href = studioHref({ body: $("mc-body").value, vibe_slugs: mcSlugs() });
+}
+function refreshCtStudioLink() {
+  const a = $("ct-studio");
+  if (a) a.href = studioHref({ body: $("ct-body").value, vibe_slugs: [...ctVibeSel, ...(ctSweeter ? ["sweeter-updates"] : [])], official: true });
+}
+/* The quick composer's single attachment, read from its inputs.
+   Returns { media: [...] } to send, { locked: true } when an
+   existing Studio set must be left untouched, or null on a bad
+   link (already toasted). */
+function mcAttach() {
+  if (mcMediaLocked) return { locked: true };
+  const url = $("mc-attach-url").value.trim();
+  if (!url) return { media: [] };
+  if (!/^https?:\/\//.test(url)) { toast("That link needs to start with http:// or https://"); return null; }
+  const entry = { kind: $("mc-attach-kind").value, url };
+  const alt = $("mc-attach-alt").value.trim();
+  if (alt) entry.alt = alt;
+  return { media: [entry] };
+}
+function mcLoadMedia(media) {
+  const set = Array.isArray(media) ? media : [];
+  mcMediaLocked = set.length > 1;
+  $("mc-attach-url").value = "";
+  $("mc-attach-alt").value = "";
+  if (set.length === 1 && set[0].url) {
+    $("mc-attach-url").value = set[0].url;
+    $("mc-attach-kind").value = set[0].kind === "video" ? "video" : "image";
+    $("mc-attach-alt").value = set[0].alt || "";
+  }
+  renderMcComposer();
+}
 const mcDeleteArm = {};
 /* Meta-style scheduling for the member composer: Post now or
    Schedule, as two clear choices. Schedule opens the picker, with
    a tomorrow quick option and the chosen time in plain words. */
 let mcMode = "now";
+/* Post type for the member composer: a plain post, or a poll
+   (rec 6). A poll posts right away with its options; scheduling
+   and drafts stay plain-post flows. */
+let mcType = "post";
+function setMcType(type) {
+  mcType = type;
+  if (type === "poll") mcMode = "now";
+  renderMcComposer();
+}
 function updateMcWhenWords() {
   const v = $("mc-when").value;
   $("mc-when-words").textContent = v ? "Scheduled for " + plainWhen(new Date(v).toISOString()) + "." : "";
@@ -1719,6 +2980,7 @@ async function loadContent() {
   } else if (!state.content) {
     state.content = JSON.parse(JSON.stringify(FIXTURE_CONTENT));
   }
+  await loadCommentFilters();
   renderContent();
   renderMcComposer();
   if (!$("mc-when").value) $("mc-when").value = toLocalInput(new Date(Date.now() + 864e5).toISOString());
@@ -1748,12 +3010,17 @@ function renderContent() {
   }
   cal.style.display = "none";
   list.style.display = "";
+  if (state.contentTab === "insights") {
+    renderInsights(list);
+    return;
+  }
   const row = (inner) => '<div class="checkrow"><span style="flex:1">' + inner + "</span></div>";
   let html = "";
   if (state.contentTab === "published") {
     html = c.published.length ? c.published.map((p) =>
-      row('<span class="pill passed">Published</span> <span class="muted small">' + esc(contentWhen(p.created_at)) + (postTagTitles(p) ? " · " + esc(postTagTitles(p)) : "") + '</span><br><span class="small">' + esc(p.body) + "</span>") +
-      '<span style="white-space:nowrap"><button class="minibtn" data-cedit-pub="' + esc(p.id) + '">Edit</button> ' +
+      row('<span class="pill passed">Published</span> ' + (p.pinned ? '<span class="pinmark">&#128204; Pinned</span> ' : "") + '<span class="muted small">' + esc(contentWhen(p.created_at)) + (postTagTitles(p) ? " · " + esc(postTagTitles(p)) : "") + '</span><br><span class="small">' + esc(p.body) + "</span>") +
+      '<span style="white-space:nowrap"><button class="minibtn" data-cpin="' + esc(p.id) + '">' + (p.pinned ? "Unpin" : "Pin") + '</button> ' +
+      '<button class="minibtn" data-cedit-pub="' + esc(p.id) + '">Edit</button> ' +
       '<button class="minibtn" data-cdel-pub="' + esc(p.id) + '">' + (mcDeleteArm[p.id] ? "Tap again to delete" : "Delete") + "</button></span>"
     ).join("") : '<div class="empty">Nothing published yet.<br>Your first post will gather here.</div>';
   } else {
@@ -1771,12 +3038,134 @@ function renderContent() {
       : '<div class="empty">No drafts.<br>Half-formed is fine here. Drafts are private until you schedule them.</div>');
   }
   list.innerHTML = html;
+  list.querySelectorAll("[data-cpin]").forEach((el) => el.addEventListener("click", () => togglePin(el.getAttribute("data-cpin"))));
   list.querySelectorAll("[data-cedit-pub]").forEach((el) => el.addEventListener("click", () => startEditPublished(el.getAttribute("data-cedit-pub"))));
   list.querySelectorAll("[data-cdel-pub]").forEach((el) => el.addEventListener("click", () => deletePublished(el.getAttribute("data-cdel-pub"))));
   list.querySelectorAll("[data-cedit-sch]").forEach((el) => el.addEventListener("click", () => startEditScheduled(el.getAttribute("data-cedit-sch"))));
   list.querySelectorAll("[data-cdel-sch]").forEach((el) => el.addEventListener("click", () => deleteScheduled(el.getAttribute("data-cdel-sch"))));
   list.querySelectorAll("[data-capprove]").forEach((el) => el.addEventListener("click", () => setScheduledStatus(el.getAttribute("data-capprove"), "approved")));
   list.querySelectorAll("[data-cunschedule]").forEach((el) => el.addEventListener("click", () => setScheduledStatus(el.getAttribute("data-cunschedule"), "draft")));
+}
+/* Pins (rec 4): up to three per profile. The function enforces
+   the cap; the shell mirrors it in fixture mode. A pinned post
+   leads the profile's posts timeline with a pin marker. */
+async function togglePin(id) {
+  const post = (state.content && state.content.published || []).find((p) => p.id === id);
+  if (!post) return;
+  const want = !post.pinned;
+  if (state.live) {
+    try {
+      const res = await fn("/api/posts/" + encodeURIComponent(id) + "/pin", { method: "POST", body: JSON.stringify({ pinned: want }) });
+      updatePostEverywhere(res.post);
+    } catch (e) { toast(e.message); return; }
+  } else {
+    if (want && state.content.published.filter((p) => p.pinned).length >= 3) {
+      toast("Three pins per profile. Unpin one first.");
+      return;
+    }
+    post.pinned = want;
+    post.pinned_at = want ? new Date().toISOString() : null;
+    if (state.profileData && state.profileData.posts) {
+      const mine = state.profileData.posts.find((p) => p.id === id);
+      if (mine) { mine.pinned = want; mine.pinned_at = post.pinned_at; }
+      state.profileData.posts.sort((a, b) => {
+        const ap = a.pinned_at || "", bp = b.pinned_at || "";
+        if (ap !== bp) return ap > bp ? -1 : 1;
+        return a.created_at < b.created_at ? 1 : -1;
+      });
+      if (state.profileView) renderProfilePosts();
+    }
+  }
+  renderContent();
+  toast(want ? "Pinned to the top of your profile." : "Unpinned.");
+}
+/* Creator Insights (rec 2): one focused screen in the Content
+   section. The numbers are counted by the function from what the
+   platform actually recorded: post views and profile visits from
+   the read paths, saves from engagements, new Family members from
+   family rows. Nothing is estimated. */
+async function loadInsights() {
+  if (state.live) {
+    try { state.insights = await fn("/api/me/insights"); }
+    catch (e) { toast(e.message); state.insights = state.insights || null; }
+  } else if (!state.insights) {
+    state.insights = JSON.parse(JSON.stringify(FIXTURE_INSIGHTS));
+  }
+  return state.insights;
+}
+function renderInsights(list) {
+  list.innerHTML = '<p class="muted small" style="margin:0">Loading your numbers...</p>';
+  loadInsights().then((ins) => {
+    if (state.contentTab !== "insights") return;
+    if (!ins) { list.innerHTML = '<div class="empty">Insights are not available right now.</div>'; return; }
+    const t = ins.totals || {};
+    const cell = (n, label) => '<div class="stat"><b>' + (n ?? 0) + "</b><span>" + label + "</span></div>";
+    let html = '<p class="muted small" style="margin:0 0 4px">The last ' + ins.window_days + " days, counted from what Feeds actually recorded: views when your posts were served, visits to your profile, saves, and new Family members.</p>" +
+      '<div class="statgrid">' +
+      cell(t.post_views, "Post views") + cell(t.saves, "Saves") +
+      cell(t.profile_visits, "Profile visits") + cell(t.new_family_members, "New family members") +
+      "</div>";
+    const posts = ins.posts || [];
+    html += posts.length
+      ? '<div style="margin-top:14px">' + posts.map((p) =>
+          '<div class="checkrow"><span style="flex:1"><span class="small">' + esc(p.body) + '</span><br><span class="muted small">' + (p.pinned ? "&#128204; Pinned · " : "") + esc(contentWhen(p.created_at)) + '</span></span><span class="small" style="white-space:nowrap">&#128065; ' + p.views + " · &#128278; " + p.saves + " · &#9829; " + p.likes + " · &#128172; " + p.comments + "</span></div>"
+        ).join("") + "</div>"
+      : '<div class="empty" style="margin-top:14px">No published posts yet.<br>Your per-post numbers will gather here.</div>';
+    list.innerHTML = html;
+  });
+}
+/* Comment keyword filters (rec 7): the owner's list, managed here
+   in the Content section. */
+async function loadCommentFilters() {
+  if (state.live) {
+    try {
+      const res = await fn("/api/me/comment-filters");
+      state.commentFilters = res.keywords || [];
+    } catch (e) { state.commentFilters = state.commentFilters || []; }
+  } else if (!state.commentFilters) {
+    state.commentFilters = JSON.parse(JSON.stringify(FIXTURE_FILTERS));
+  }
+  renderCommentFilters();
+}
+function renderCommentFilters() {
+  const host = $("cf-list");
+  if (!host) return;
+  const list = state.commentFilters || [];
+  host.innerHTML = list.length
+    ? list.map((f) =>
+        '<span class="tagchip" style="margin:0 6px 6px 0">' + esc(f.keyword) + ' <button class="minibtn" data-cf-del="' + esc(f.id) + '" aria-label="Remove keyword">&times;</button></span>'
+      ).join("")
+    : '<p class="muted small" style="margin:0">No keywords yet. Comments on your posts appear right away.</p>';
+  host.querySelectorAll("[data-cf-del]").forEach((el) => el.addEventListener("click", () => deleteCommentFilter(el.getAttribute("data-cf-del"))));
+}
+async function addCommentFilter() {
+  const input = $("cf-new");
+  const keyword = input.value.trim().toLowerCase();
+  if (!keyword) { toast("Type the keyword first."); return; }
+  if (state.live) {
+    try {
+      const res = await fn("/api/me/comment-filters", { method: "POST", body: JSON.stringify({ keyword }) });
+      if (!(state.commentFilters || []).some((f) => f.id === res.keyword.id)) {
+        state.commentFilters = [...(state.commentFilters || []), res.keyword];
+      }
+    } catch (e) { toast(e.message); return; }
+  } else {
+    state.commentFilters = state.commentFilters || [];
+    if (!state.commentFilters.some((f) => f.keyword === keyword)) {
+      state.commentFilters.push({ id: "fx-kf" + Date.now(), keyword, created_at: new Date().toISOString() });
+    }
+  }
+  input.value = "";
+  renderCommentFilters();
+  toast("Keyword added. Matching comments will wait for your review.");
+}
+async function deleteCommentFilter(id) {
+  if (state.live) {
+    try { await fn("/api/me/comment-filters/" + encodeURIComponent(id), { method: "DELETE" }); }
+    catch (e) { toast(e.message); return; }
+  }
+  state.commentFilters = (state.commentFilters || []).filter((f) => f.id !== id);
+  renderCommentFilters();
 }
 function contentItemsByDay() {
   const c = state.content || { published: [], drafts: [], scheduled: [] };
@@ -1852,18 +3241,35 @@ function renderMcComposer() {
     sw.onclick = () => { mcSweeter = !mcSweeter; renderMcComposer(); };
   }
   const editing = Boolean(mcEditing);
-  $("mc-title").textContent = editing ? "Edit post" : "New post";
+  $("mc-title").textContent = editing ? "Edit post" : "Quick post";
+  $("mc-attach-wrap").style.display = mcMediaLocked ? "none" : "";
+  const lockedNote = $("mc-media-locked");
+  if (mcMediaLocked) {
+    lockedNote.style.display = "";
+    lockedNote.textContent = "This post carries a media set built in Studio. The quick post leaves the set untouched; open it in Studio to change the photos and videos.";
+  } else {
+    lockedNote.style.display = "none";
+  }
+  refreshMcStudioLink();
   $("mc-cancel-edit").style.display = editing ? "" : "none";
+  // Post type belongs to new posts. A poll posts now, so the mode
+  // row and the draft button step aside while Poll is chosen.
+  const isPoll = !editing && mcType === "poll";
+  $("mc-types").style.display = editing ? "none" : "";
+  $("mc-type-post").classList.toggle("on", mcType === "post");
+  $("mc-type-poll").classList.toggle("on", mcType === "poll");
+  $("mc-poll-wrap").style.display = isPoll ? "" : "none";
   // The mode choice belongs to new posts. Editing keeps the flow it
   // started in: a scheduled post shows the picker, a published post
   // never does.
-  $("mc-modes").style.display = editing ? "none" : "";
+  $("mc-modes").style.display = editing || isPoll ? "none" : "";
   $("mc-mode-now").classList.toggle("on", mcMode === "now");
   $("mc-mode-sched").classList.toggle("on", mcMode === "schedule");
   const schedVisible = editing ? mcEditing.kind === "scheduled" : mcMode === "schedule";
   $("mc-when-wrap").style.display = schedVisible ? "" : "none";
   $("mc-post-now").style.display = !editing && mcMode === "now" ? "" : "none";
-  $("mc-draft").style.display = editing ? "none" : "";
+  $("mc-post-now").textContent = isPoll ? "Post poll" : "Post now";
+  $("mc-draft").style.display = editing || isPoll ? "none" : "";
   $("mc-schedule").style.display = editing || mcMode === "schedule" ? "" : "none";
   $("mc-schedule").textContent = editing ? "Save changes" : "Schedule";
   if (schedVisible) updateMcWhenWords();
@@ -1880,7 +3286,13 @@ function resetMcComposer() {
   mcVibeSel = [];
   mcSweeter = false;
   mcMode = "now";
+  mcType = "post";
+  mcMediaLocked = false;
   $("mc-body").value = "";
+  $("mc-attach-url").value = "";
+  $("mc-attach-alt").value = "";
+  $("mc-attach-kind").value = "image";
+  document.querySelectorAll(".mc-poll-opt").forEach((i) => { i.value = ""; });
   renderMcComposer();
 }
 async function refreshContent() {
@@ -1889,13 +3301,28 @@ async function refreshContent() {
   }
   renderContent();
 }
+function mcPollOptions() {
+  return [...document.querySelectorAll(".mc-poll-opt")].map((i) => i.value.trim()).filter(Boolean);
+}
 async function mcPostNow() {
   const text = $("mc-body").value.trim();
   if (!text) { toast("Write the post first."); return; }
   const slugs = mcSlugs();
+  const isPoll = mcType === "poll" && !mcEditing;
+  const options = isPoll ? mcPollOptions() : null;
+  if (isPoll && (options.length < 2 || options.length > 4)) {
+    toast("A poll needs 2 to 4 options.");
+    return;
+  }
+  const att = mcAttach();
+  if (!att) return;
+  const media = isPoll ? [] : (att.media || []);
   if (state.live) {
     try {
-      const res = await fn("/api/posts", { method: "POST", body: JSON.stringify({ body: text, vibe_slugs: slugs }) });
+      const payload = { body: text, vibe_slugs: slugs };
+      if (isPoll) payload.poll = { options };
+      else payload.media = media;
+      const res = await fn("/api/posts", { method: "POST", body: JSON.stringify(payload) });
       if (state.content) state.content.published.unshift(res.post);
       state.feed.posts.unshift(res.post);
       renderTimeline(state.feed.posts);
@@ -1904,15 +3331,19 @@ async function mcPostNow() {
     state.content.published.unshift({
       id: "fx-mp" + Date.now(),
       author: { account_id: state.me.account.id, display_name: (state.me.profile || {}).display_name || "You", avatar_url: null, home_location: (state.me.profile || {}).home_location || null, is_official: Boolean(state.me.profile && state.me.profile.is_official) },
-      body: text, media: [], location_tag: null,
+      body: text, media, location_tag: null,
       vibe_tags: slugs.map((s) => s === "sweeter-updates" ? { slug: s, title: "Sweeter Updates", kind: "official" } : (() => { const v = vibeCatalog().find((x) => x.slug === s); return { slug: s, title: v ? v.title : s, kind: v ? v.kind : "standard" }; })()),
       counts: { likes: 0, comments: 0, shares: 0, saves: 0 }, viewer: { liked: false, saved: false },
       created_at: new Date().toISOString(),
+      post_type: isPoll ? "poll" : "standard", pinned: false, pinned_at: null, collaborator: null,
+      poll: isPoll ? { options: options.map((label, i) => ({ id: "fx-opt-new-" + Date.now() + "-" + i, label, votes: 0 })), total_votes: 0, viewer_voted_option_id: null } : null,
     });
+    state.feed.posts.unshift(state.content.published[0]);
+    renderTimeline(state.feed.posts);
   }
   resetMcComposer();
   renderContent();
-  toast("Posted.");
+  toast(isPoll ? "Poll posted." : "Posted.");
 }
 async function mcSaveScheduled(status) {
   const text = $("mc-body").value.trim();
@@ -1920,16 +3351,20 @@ async function mcSaveScheduled(status) {
   const when = mcWhenIso();
   if (!when) { toast("Pick a scheduled time."); return; }
   const slugs = mcSlugs();
+  const att = mcAttach();
+  if (!att) return;
   if (mcEditing && mcEditing.kind === "scheduled") {
     const id = mcEditing.id;
     if (state.live) {
       try {
-        const res = await fn("/api/me/scheduled-posts/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify({ body: text, vibe_slugs: slugs, scheduled_for: when }) });
+        const patch = { body: text, vibe_slugs: slugs, scheduled_for: when };
+        if (!att.locked) patch.media = att.media;
+        const res = await fn("/api/me/scheduled-posts/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(patch) });
         replaceScheduled(res.scheduled_post);
       } catch (e) { toast(e.message); return; }
     } else if (state.content) {
       const row = findScheduled(id);
-      if (row) { row.body = text; row.vibe_slugs = slugs; row.scheduled_for = when; }
+      if (row) { row.body = text; row.vibe_slugs = slugs; row.scheduled_for = when; if (!att.locked) row.media = att.media; }
     }
     resetMcComposer();
     renderContent();
@@ -1938,11 +3373,11 @@ async function mcSaveScheduled(status) {
   }
   if (state.live) {
     try {
-      const res = await fn("/api/me/scheduled-posts", { method: "POST", body: JSON.stringify({ body: text, vibe_slugs: slugs, scheduled_for: when, status }) });
+      const res = await fn("/api/me/scheduled-posts", { method: "POST", body: JSON.stringify({ body: text, vibe_slugs: slugs, scheduled_for: when, status, media: att.media || [] }) });
       pushScheduled(res.scheduled_post);
     } catch (e) { toast(e.message); return; }
   } else if (state.content) {
-    pushScheduled({ id: "fx-m" + Date.now(), author_account_id: state.me.account.id, body: text, vibe_slugs: slugs, scheduled_for: when, status, published_post_id: null, created_at: new Date().toISOString() });
+    pushScheduled({ id: "fx-m" + Date.now(), author_account_id: state.me.account.id, body: text, vibe_slugs: slugs, scheduled_for: when, status, media: att.media || [], published_post_id: null, created_at: new Date().toISOString() });
   }
   resetMcComposer();
   // A save lands where the post now lives: the Scheduled tab (and
@@ -1996,6 +3431,7 @@ function startEditScheduled(id) {
   mcVibeSel = (row.vibe_slugs || []).filter((s) => s !== "sweeter-updates");
   mcSweeter = (row.vibe_slugs || []).includes("sweeter-updates") && canSweeter();
   $("mc-when").value = toLocalInput(row.scheduled_for);
+  mcLoadMedia(row.media);
   renderMcComposer();
   $("mc-body").focus();
 }
@@ -2006,6 +3442,7 @@ function startEditPublished(id) {
   $("mc-body").value = p.body;
   mcVibeSel = (p.vibe_tags || []).filter((t) => t.kind !== "official").map((t) => t.slug);
   mcSweeter = (p.vibe_tags || []).some((t) => t.kind === "official") && canSweeter();
+  mcLoadMedia(p.media);
   renderMcComposer();
   $("mc-body").focus();
 }
@@ -2014,9 +3451,13 @@ async function mcSavePublishedEdit() {
   const text = $("mc-body").value.trim();
   if (!text) { toast("Write the post first."); return; }
   const slugs = mcSlugs();
+  const att = mcAttach();
+  if (!att) return;
   if (state.live) {
     try {
-      const res = await fn("/api/posts/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify({ body: text, vibe_slugs: slugs }) });
+      const patch = { body: text, vibe_slugs: slugs };
+      if (!att.locked) patch.media = att.media;
+      const res = await fn("/api/posts/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(patch) });
       const i = state.content.published.findIndex((p) => p.id === id);
       if (i >= 0) state.content.published[i] = res.post;
       const j = state.feed.posts.findIndex((p) => p.id === id);
@@ -2026,6 +3467,7 @@ async function mcSavePublishedEdit() {
     const p = state.content.published.find((x) => x.id === id);
     if (p) {
       p.body = text;
+      if (!att.locked) p.media = att.media;
       p.vibe_tags = slugs.map((s) => s === "sweeter-updates" ? { slug: s, title: "Sweeter Updates", kind: "official" } : (() => { const v = vibeCatalog().find((x) => x.slug === s); return { slug: s, title: v ? v.title : s, kind: v ? v.kind : "standard" }; })());
     }
   }
@@ -2112,6 +3554,22 @@ function mediaHtml(m) {
     '<span class="glyph">' + (m.glyph || "&#127968;") + '</span><span class="cap">' + esc(m.alt || "") + "</span></div>" +
     (m.kind === "video" ? '<span class="playbadge">&#9654; Video</span>' : "") + "</div>";
 }
+function pollHtml(p) {
+  const poll = p.poll;
+  if (!poll || !poll.options || !poll.options.length) return "";
+  const mine = state.me && p.author && p.author.account_id === state.me.account.id;
+  const voted = poll.viewer_voted_option_id;
+  if (!voted && !mine) {
+    return '<div class="pollbox">' + poll.options.map((o) =>
+      '<button class="pollopt" data-poll-vote="' + esc(p.id) + '" data-option="' + esc(o.id) + '">' + esc(o.label) + "</button>"
+    ).join("") + '<p class="muted small" style="margin:6px 0 0">' + poll.total_votes + " votes so far. Results show after you vote.</p></div>";
+  }
+  return '<div class="pollbox">' + poll.options.map((o) => {
+    const pct = poll.total_votes ? Math.round((o.votes / poll.total_votes) * 100) : 0;
+    return '<div class="pollres' + (voted === o.id ? " mine" : "") + '"><span class="bar" style="width:' + pct + '%"></span>' +
+      '<span class="prow"><span>' + esc(o.label) + (voted === o.id ? " · your vote" : "") + '</span><span>' + o.votes + " · " + pct + "%</span></span></div>";
+  }).join("") + '<p class="muted small" style="margin:6px 0 0">' + poll.total_votes + " votes.</p></div>";
+}
 function postCard(p) {
   const a = p.author || {};
   const name = a.display_name || "Suiter member";
@@ -2120,19 +3578,30 @@ function postCard(p) {
       ? '<span class="tagchip sweeter">' + esc(t.title) + "</span>"
       : '<button class="tagchip" data-vibe="' + esc(t.slug) + '">' + vibeTitleHtml(t) + "</button>"
   ).join("");
-  const media = (p.media || []).map(mediaHtml).join("");
+  const mediaArr = p.media || [];
+  const media = mediaArr.length > 1
+    ? '<div class="postmedia-row">' + mediaArr.map(mediaHtml).join("") + "</div>"
+    : mediaArr.map(mediaHtml).join("");
+  const collab = p.collaborator
+    ? '<span class="sub">with <b class="clickable" data-profile="' + esc(p.collaborator.account_id || "") + '">' + esc(p.collaborator.display_name || "a partner") + "</b></span>"
+    : "";
   return '<article class="postcard" data-post="' + esc(p.id) + '">' +
     '<div class="posthead"><span class="pavatar clickable" data-profile="' + esc(a.account_id || "") + '">' + esc((name.trim()[0] || "S").toUpperCase()) + "</span>" +
-    '<span><b class="clickable" data-profile="' + esc(a.account_id || "") + '">' + esc(name) + officialBadge(Boolean(a.is_official)) + '</b><span class="sub">' + esc(p.location_tag || a.home_location || "") + " &middot; " + timeAgo(p.created_at) + "</span></span></div>" +
+    '<span><b class="clickable" data-profile="' + esc(a.account_id || "") + '">' + esc(name) + officialBadge(Boolean(a.is_official)) + personaBadge(Boolean(a.is_persona)) + "</b>" +
+    (p.pinned ? '<span class="pinmark">&#128204; Pinned</span>' : "") +
+    '<span class="sub">' + esc(p.location_tag || a.home_location || "") + " &middot; " + timeAgo(p.created_at) + "</span>" + collab + "</span></div>" +
     media +
     '<p class="postbody">' + esc(p.body) + "</p>" +
+    (p.post_type === "poll" ? pollHtml(p) : "") +
     (tags ? '<div class="tagrow">' + tags + "</div>" : "") +
     '<div class="actions">' +
     '<button class="act' + (p.viewer && p.viewer.liked ? " on" : "") + '" data-act="like" data-id="' + esc(p.id) + '">&#9829; ' + p.counts.likes + "</button>" +
     '<button class="act" data-act="comment" data-id="' + esc(p.id) + '">&#128172; ' + p.counts.comments + "</button>" +
     '<button class="act" data-act="share" data-id="' + esc(p.id) + '">&#128228; ' + p.counts.shares + "</button>" +
     '<button class="act' + (p.viewer && p.viewer.saved ? " on" : "") + '" data-act="save" data-id="' + esc(p.id) + '">&#128278; ' + p.counts.saves + "</button>" +
-    "</div></article>";
+    "</div>" +
+    '<div class="cbox" id="cbox-' + esc(p.id) + '" style="display:none"></div>' +
+    "</article>";
 }
 function wirePostCards(root) {
   root.querySelectorAll("[data-vibe]").forEach((el) => {
@@ -2144,10 +3613,53 @@ function wirePostCards(root) {
   root.querySelectorAll("[data-profile]").forEach((el) => {
     el.addEventListener("click", () => openProfile(el.getAttribute("data-profile")));
   });
+  root.querySelectorAll("[data-poll-vote]").forEach((el) => {
+    el.addEventListener("click", () => votePoll(el.getAttribute("data-poll-vote"), el.getAttribute("data-option")));
+  });
 }
 function findPost(id) {
   return state.feed.posts.find((p) => p.id === id) ||
-    Object.values(state.feed.vibeCache).flatMap((v) => v.posts).find((p) => p.id === id);
+    Object.values(state.feed.vibeCache).flatMap((v) => v.posts).find((p) => p.id === id) ||
+    ((state.profileData && state.profileData.posts) || []).find((p) => p.id === id) ||
+    ((state.content && state.content.published) || []).find((p) => p.id === id);
+}
+/* Replace a post object everywhere it is rendered from, then
+   refresh the visible lists. Used after votes and pins, where the
+   function returns the canonical assembled post. */
+function updatePostEverywhere(next) {
+  if (!next || !next.id) return;
+  const swap = (list) => (list || []).map((p) => (p.id === next.id ? next : p));
+  state.feed.posts = swap(state.feed.posts);
+  Object.values(state.feed.vibeCache).forEach((v) => { v.posts = swap(v.posts); });
+  if (state.profileData) state.profileData.posts = swap(state.profileData.posts);
+  if (state.content) state.content.published = swap(state.content.published);
+  if ($("timeline")) renderTimeline(state.feed.posts);
+  if (state.vibeSlug && state.feed.vibeCache[state.vibeSlug] && $("vibe-posts")) {
+    $("vibe-posts").innerHTML = state.feed.vibeCache[state.vibeSlug].posts.map(postCard).join("");
+    wirePostCards($("vibe-posts"));
+  }
+  if (state.profileView) renderProfilePosts();
+  if (state.contentTab === "published" && $("content-list") && $("scr-content").classList.contains("active")) renderContent();
+}
+async function votePoll(postId, optionId) {
+  const post = findPost(postId);
+  if (!post || !post.poll) return;
+  if (state.live) {
+    try {
+      const res = await fn("/api/posts/" + encodeURIComponent(postId) + "/vote", { method: "POST", body: JSON.stringify({ option_id: optionId }) });
+      updatePostEverywhere(res.post);
+      toast("Vote counted.");
+    } catch (e) { toast(e.message); }
+    return;
+  }
+  if (post.poll.viewer_voted_option_id) { toast("You already voted on this poll."); return; }
+  const opt = post.poll.options.find((o) => o.id === optionId);
+  if (!opt) return;
+  opt.votes += 1;
+  post.poll.total_votes += 1;
+  post.poll.viewer_voted_option_id = optionId;
+  updatePostEverywhere(post);
+  toast("Vote counted.");
 }
 function toggleAct(el) {
   const kind = el.getAttribute("data-act");
@@ -2166,9 +3678,128 @@ function toggleAct(el) {
     post.counts.shares += 1;
     el.innerHTML = "&#128228; " + post.counts.shares;
     toast("Link copied in spirit. Sharing ships with the full Feeds build.");
-  } else {
-    toast("Comments open with the full Feeds build.");
+  } else if (kind === "comment") {
+    toggleComments(post.id);
   }
+}
+/* Comments (creator features, 2026-12-04): the comment button
+   opens the thread under the post. The post author gets the tools
+   (rec 7): pin one comment, hide a comment, and held comments
+   (keyword filter matches) render only for them, marked. */
+async function loadComments(postId) {
+  if (state.live) {
+    const res = await fn("/api/posts/" + encodeURIComponent(postId) + "/comments");
+    state.comments[postId] = res;
+    return res;
+  }
+  if (!state.comments[postId]) {
+    const all = JSON.parse(JSON.stringify(FIXTURE_COMMENTS[postId] || []));
+    const post = findPost(postId);
+    const viewerIsAuthor = Boolean(post && state.me && post.author.account_id === state.me.account.id);
+    state.comments[postId] = {
+      comments: all.filter((c) => viewerIsAuthor || !c.hidden),
+      viewer_is_author: viewerIsAuthor,
+      all,
+    };
+  }
+  return state.comments[postId];
+}
+function commentRowHtml(c, viewerIsAuthor) {
+  const a = c.author || {};
+  const tools = viewerIsAuthor
+    ? '<span style="white-space:nowrap"><button class="minibtn" data-caction="pin" data-cid="' + esc(c.id) + '">' + (c.pinned ? "Unpin" : "Pin") + '</button> ' +
+      '<button class="minibtn" data-caction="hide" data-cid="' + esc(c.id) + '">' + (c.hidden ? "Unhide" : "Hide") + "</button></span>"
+    : "";
+  return '<div class="crow' + (c.hidden ? " held" : "") + '" data-crow="' + esc(c.id) + '">' +
+    '<span class="pavatar clickable" data-profile="' + esc(a.account_id || "") + '">' + esc(((a.display_name || "S").trim()[0] || "S").toUpperCase()) + "</span>" +
+    '<span class="cbody"><b class="clickable" data-profile="' + esc(a.account_id || "") + '">' + esc(a.display_name || "Suiter member") + "</b>" +
+    (c.pinned ? '<span class="ctag pin">&#128204; Pinned by the author</span>' : "") +
+    (c.hidden ? '<span class="ctag">Hidden' + (c.hidden_reason === "keyword" ? " · keyword filter" : "") + "</span>" : "") +
+    "<br>" + esc(c.body) + "</span>" + tools + "</div>";
+}
+function renderComments(postId) {
+  const box = document.getElementById("cbox-" + postId);
+  if (!box) return;
+  const data = state.comments[postId];
+  if (!data) { box.innerHTML = '<p class="muted small">Loading comments...</p>'; return; }
+  const sorted = [...data.comments].sort((x, y) => {
+    if (Boolean(x.pinned) !== Boolean(y.pinned)) return x.pinned ? -1 : 1;
+    return x.created_at < y.created_at ? -1 : 1;
+  });
+  box.innerHTML =
+    (sorted.length ? sorted.map((c) => commentRowHtml(c, data.viewer_is_author)).join("") : '<p class="muted small" style="margin:4px 0">No comments yet. Start the conversation.</p>') +
+    '<div class="cform"><input id="cinput-' + esc(postId) + '" maxlength="1000" placeholder="Write a comment" aria-label="Write a comment"><button class="minibtn primary" data-csend="' + esc(postId) + '">Post</button></div>';
+  box.querySelectorAll("[data-profile]").forEach((el) => el.addEventListener("click", () => openProfile(el.getAttribute("data-profile"))));
+  box.querySelectorAll("[data-caction]").forEach((el) => el.addEventListener("click", () => moderateComment(postId, el.getAttribute("data-cid"), el.getAttribute("data-caction"))));
+  const send = box.querySelector("[data-csend]");
+  if (send) send.addEventListener("click", () => sendComment(postId));
+}
+async function toggleComments(postId) {
+  const box = document.getElementById("cbox-" + postId);
+  if (!box) return;
+  if (box.style.display !== "none") { box.style.display = "none"; return; }
+  box.style.display = "";
+  if (!state.comments[postId]) {
+    box.innerHTML = '<p class="muted small">Loading comments...</p>';
+    try { await loadComments(postId); } catch (e) { toast(e.message); box.style.display = "none"; return; }
+  }
+  renderComments(postId);
+}
+async function sendComment(postId) {
+  const input = document.getElementById("cinput-" + postId);
+  const text = input ? input.value.trim() : "";
+  if (!text) { toast("Write the comment first."); return; }
+  const post = findPost(postId);
+  if (state.live) {
+    try {
+      const res = await fn("/api/posts/" + encodeURIComponent(postId) + "/comments", { method: "POST", body: JSON.stringify({ body: text }) });
+      delete state.comments[postId];
+      await loadComments(postId);
+      renderComments(postId);
+      if (post && !res.held_for_review) post.counts.comments += 1;
+      toast(res.held_for_review ? "Your comment is held for the author's review." : "Comment posted.");
+    } catch (e) { toast(e.message); }
+    return;
+  }
+  const data = state.comments[postId];
+  if (!data) return;
+  const filters = (state.commentFilters || FIXTURE_FILTERS).map((f) => f.keyword.toLowerCase());
+  const held = !data.viewer_is_author && filters.some((k) => k && text.toLowerCase().includes(k));
+  const comment = {
+    id: "fx-c" + Date.now(), post_id: postId,
+    author: { account_id: state.me.account.id, display_name: (state.me.profile || {}).display_name || "You", avatar_url: null, home_location: (state.me.profile || {}).home_location || null, is_official: false },
+    body: text, pinned: false, hidden: held, hidden_reason: held ? "keyword" : null,
+    created_at: new Date().toISOString(),
+  };
+  (data.all = data.all || data.comments).push(comment);
+  if (!held) data.comments.push(comment);
+  if (post && !held) post.counts.comments += 1;
+  renderComments(postId);
+  toast(held ? "Your comment is held for the author's review." : "Comment posted.");
+}
+async function moderateComment(postId, commentId, action) {
+  const data = state.comments[postId];
+  if (!data) return;
+  const comment = (data.all || data.comments).find((c) => c.id === commentId);
+  if (!comment) return;
+  const patch = action === "pin" ? { pinned: !comment.pinned } : { hidden: !comment.hidden };
+  if (state.live) {
+    try {
+      await fn("/api/posts/" + encodeURIComponent(postId) + "/comments/" + encodeURIComponent(commentId), { method: "PATCH", body: JSON.stringify(patch) });
+      delete state.comments[postId];
+      await loadComments(postId);
+    } catch (e) { toast(e.message); return; }
+  } else {
+    if (patch.pinned === true) (data.all || data.comments).forEach((c) => { c.pinned = false; });
+    if (patch.pinned !== undefined) comment.pinned = patch.pinned;
+    if (patch.hidden !== undefined) {
+      comment.hidden = patch.hidden;
+      comment.hidden_reason = patch.hidden ? "author" : null;
+      data.comments = (data.all || data.comments).filter((c) => data.viewer_is_author || !c.hidden);
+    }
+  }
+  renderComments(postId);
+  toast(action === "pin" ? (patch.pinned ? "Comment pinned." : "Comment unpinned.") : (patch.hidden ? "Comment hidden. Only you can see it now." : "Comment visible again."));
 }
 /* A Vibe title, rendered. Taste Vibes (kind 'taste') set the word
    Taste in the Great Vibes script, larger than the Montserrat around
@@ -2210,7 +3841,7 @@ async function loadHome() {
     } catch (e) { toast(e.message); }
   } else {
     state.feed.vibes = FIXTURE_VIBES;
-    state.feed.posts = [JSON.parse(JSON.stringify(FIXTURE_OFFICIAL_POST)), JSON.parse(JSON.stringify(FIXTURE_SWEETER_POST)), ...JSON.parse(JSON.stringify(FIXTURE_POSTS))];
+    state.feed.posts = [JSON.parse(JSON.stringify(FIXTURE_OFFICIAL_POST)), JSON.parse(JSON.stringify(FIXTURE_SWEETER_POST)), JSON.parse(JSON.stringify(FIXTURE_PERSONA_POST)), ...JSON.parse(JSON.stringify(FIXTURE_POSTS))];
   }
   const me = state.me;
   const name = (me && me.profile && me.profile.display_name) || "S";
@@ -2222,6 +3853,7 @@ async function loadHome() {
   show("scr-home");
 }
 async function openVibe(slug) {
+  state.vibeSlug = slug;
   let data = state.feed.vibeCache[slug];
   if (!data) {
     if (state.live) {
@@ -2233,7 +3865,8 @@ async function openVibe(slug) {
       data = {
         vibe,
         featured_host: FIXTURE_FEATURED[slug] || null,
-        posts: JSON.parse(JSON.stringify([FIXTURE_OFFICIAL_POST, ...FIXTURE_POSTS])).filter((p) => p.vibe_tags.some((t) => t.slug === slug)),
+        guide: fixtureGuide(slug),
+        posts: JSON.parse(JSON.stringify([FIXTURE_OFFICIAL_POST, FIXTURE_PERSONA_POST, ...FIXTURE_POSTS])).filter((p) => p.vibe_tags.some((t) => t.slug === slug)),
       };
     }
     state.feed.vibeCache[slug] = data;
@@ -2246,11 +3879,23 @@ async function openVibe(slug) {
   $("vibe-featured").innerHTML = fh
     ? '<div class="card featured" style="margin-bottom:14px"><span class="pill passed">Featured host</span>' +
       '<div class="posthead" style="margin-top:12px"><span class="pavatar clickable" data-profile="' + esc(fh.account_id || "") + '">' + esc((fh.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
-      '<span><b class="clickable" data-profile="' + esc(fh.account_id || "") + '">' + esc(fh.display_name || "") + officialBadge(Boolean(fh.is_official)) + '</b><span class="sub">' + esc(fh.home_location || "") + "</span></span></div>" +
+      '<span><b class="clickable" data-profile="' + esc(fh.account_id || "") + '">' + esc(fh.display_name || "") + officialBadge(Boolean(fh.is_official)) + personaBadge(Boolean(fh.is_persona)) + '</b><span class="sub">' + esc(fh.home_location || "") + "</span></span></div>" +
       '<p style="margin:0 0 8px;font-size:15px;line-height:1.45">' + esc(fh.hook || "") + "</p>" +
       (fh.listing_label ? '<p style="margin:0"><a href="#" onclick="return false">' + esc(fh.listing_label) + "</a></p>" : "") + "</div>"
     : "";
   wirePostCards($("vibe-featured"));
+  // The Vibe's persona guide card sits under the featured host
+  // (Hayden, 2026-12-04): the resident AI guide for this Vibe,
+  // labeled as AI, one tap from its profile. Dormant personas
+  // (Taste Vibes until Tastes launch) render nothing.
+  const gd = data.guide;
+  $("vibe-guide").innerHTML = gd
+    ? '<div class="card featured" style="margin-bottom:14px"><span class="pill passed">Your AI guide for this Vibe</span>' +
+      '<div class="posthead" style="margin-top:12px"><span class="pavatar clickable" data-profile="' + esc(gd.account_id || "") + '">' + esc((gd.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
+      '<span><b class="clickable" data-profile="' + esc(gd.account_id || "") + '">' + esc(gd.display_name || "") + personaBadge(true) + '</b><span class="sub">' + esc(gd.home_location || "") + "</span></span></div>" +
+      '<p style="margin:0;font-size:15px;line-height:1.45">' + esc(gd.bio || "") + "</p></div>"
+    : "";
+  wirePostCards($("vibe-guide"));
   $("vibe-posts").innerHTML = data.posts.length
     ? data.posts.map(postCard).join("")
     : '<div class="empty">No posts tagged here yet.<br>Qualifying hosts tag their content into this Vibe.</div>';
@@ -2423,6 +4068,9 @@ $("sidetab-scrim").addEventListener("click", () => closeSideTab());
 $("sidetab-close").addEventListener("click", () => closeSideTab());
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSideTab(); });
 $("mc-mode-now").addEventListener("click", () => setMcMode("now"));
+$("mc-type-post").addEventListener("click", () => setMcType("post"));
+$("mc-type-poll").addEventListener("click", () => setMcType("poll"));
+$("cf-add").addEventListener("click", () => addCommentFilter());
 $("mc-mode-sched").addEventListener("click", () => setMcMode("schedule"));
 $("mc-when").addEventListener("input", () => updateMcWhenWords());
 $("mc-when").addEventListener("change", () => updateMcWhenWords());
@@ -2445,6 +4093,8 @@ $("ct-tomorrow").addEventListener("click", () => {
 document.querySelectorAll("#admin-tabs [data-atab]").forEach((el) => {
   el.addEventListener("click", () => { state.adminTab = el.getAttribute("data-atab"); renderAdminContent(); });
 });
+$("mc-body").addEventListener("input", refreshMcStudioLink);
+$("ct-body").addEventListener("input", refreshCtStudioLink);
 $("mc-post-now").addEventListener("click", () => mcPostNow());
 $("mc-draft").addEventListener("click", () => mcSaveScheduled("draft"));
 $("mc-schedule").addEventListener("click", () => {

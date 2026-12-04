@@ -118,6 +118,14 @@
   .vibeband h2{margin:0 0 4px;font-size:24px;text-shadow:0 1px 4px rgba(0,0,0,.3)}
   .vibeband p{margin:0;font-size:14px;opacity:.92}
   .featured{border:2px solid var(--coral)}
+  /* Official platform profile badge (migration 008): renders wherever
+     a profile surfaces when the profile is the official SuiterStays one. */
+  .official-badge{display:inline-flex;align-items:center;gap:4px;background:var(--ink);color:#fff;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;vertical-align:2px;white-space:nowrap}
+  textarea.f{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:16px;font-family:inherit;resize:vertical}
+  .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .stat{background:var(--porcelain);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+  .stat b{display:block;font-family:Montserrat,sans-serif;font-size:24px;color:var(--coral)}
+  .stat span{font-size:12px;color:var(--muted);font-weight:600}
   /* Landing and login backdrop: the app's own screens drifting slowly behind
      the foreground, blurred and washed so the card on top stays readable.
      Built by buildBackdrop() from the real screen markup in fixture state. */
@@ -219,6 +227,7 @@
       <input class="f" id="li-pass" type="password" autocomplete="current-password" placeholder="Your password">
       <div style="height:18px"></div>
       <button class="btn" id="li-go">Log in</button>
+      <p class="small muted center" id="li-admin-preview-wrap" style="margin:14px 0 0;display:none"><a href="#" id="li-admin-preview">Preview as admin (sample data)</a></p>
     </div>
   </div>
 </section>
@@ -229,6 +238,7 @@
     <div class="card center">
       <div class="avatar" id="hub-initial">S</div>
       <h2 style="margin:12px 0 2px" id="hub-name">Your name</h2>
+      <div id="hub-official" style="margin:2px 0 4px"></div>
       <p class="muted small" style="margin:0" id="hub-loc">Feeds profile</p>
       <div class="chips" id="hub-roles"></div>
       <div id="hub-rating" style="margin-top:14px"></div>
@@ -326,6 +336,35 @@
   </div>
 </section>
 
+<!-- Screen: admin (official profile editor + platform overview).
+     Shown only when /api/me reports an active admin role grant. -->
+<section class="screen" id="scr-admin" style="justify-content:flex-start">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Admin</h2></div>
+    <div class="card">
+      <h3 style="margin:0 0 4px">Platform overview</h3>
+      <p class="muted small" style="margin:0" id="admin-overview-note">Counts from the platform tables.</p>
+      <div class="statgrid" id="admin-overview"></div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <h3 style="margin:0 0 4px">Official profile</h3>
+      <p class="muted small" style="margin:0">This is the public SuiterStays profile. It carries the Official badge everywhere it surfaces on Feeds.</p>
+      <div id="admin-official-preview" style="margin-top:14px"></div>
+      <label class="f" for="ad-name">Display name</label>
+      <input class="f" id="ad-name" maxlength="80" placeholder="SuiterStays">
+      <label class="f" for="ad-loc">Home location</label>
+      <input class="f" id="ad-loc" maxlength="120" placeholder="City, ST">
+      <label class="f" for="ad-bio">Bio</label>
+      <textarea class="f" id="ad-bio" rows="3" maxlength="300"></textarea>
+      <label class="f" for="ad-story">Story</label>
+      <textarea class="f" id="ad-story" rows="6" maxlength="5000"></textarea>
+      <div style="height:18px"></div>
+      <button class="btn" id="ad-save">Save official profile</button>
+    </div>
+  </div>
+</section>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -384,6 +423,7 @@ const state = {
   me: null,
   setup: { role: null, idx: 0, answers: {} },
   feed: { vibes: [], posts: [], vibeCache: {} },
+  official: null,
 };
 
 const FIXTURE_ME = {
@@ -410,6 +450,33 @@ const FIXTURE_ME = {
   achievements: [],
   listings: [],
 };
+
+/* The official SuiterStays profile fixture, shaped exactly like
+   GET /api/official (and the migration 008 seed), plus an admin
+   fixture member so the Admin screen can be reviewed in preview
+   mode without a live admin grant. The official profile authors no
+   fixture posts in this pass; the badge is exercised through the
+   profile surfaces and the admin editor. */
+const FIXTURE_OFFICIAL = {
+  profile: {
+    account_id: "platform",
+    display_name: "SuiterStays",
+    avatar_url: "SuiterStays_logo.png",
+    banner_url: "SuiterStays_banner.png",
+    home_location: "Pensacola, FL",
+    bio: "The official Suiter Stays profile. One account, every surface: book, host, clean, and discover alongside verified people, on a platform built for calm, well-run stays. Work, Vacation, Explore.",
+    story: "Suiter Stays began in Pensacola, Florida, with a simple standard: a stay should be easy to book, easy to host, and easy to trust. Every member here is identity verified, every role carries its own record, and one profile follows you across Stays, Hosts, Feeds, Cleans, and Studio. This is our home on Feeds: platform news, featured hosts, and the standards we hold ourselves to, posted plainly.",
+    is_business: false,
+    is_official: true,
+  },
+};
+const FIXTURE_ME_ADMIN = JSON.parse(JSON.stringify(FIXTURE_ME));
+FIXTURE_ME_ADMIN.account.email = "executive@haydenworks.us";
+FIXTURE_ME_ADMIN.profile.display_name = "Hayden";
+FIXTURE_ME_ADMIN.roles = [
+  { role: "guest", grant_status: "pending_verification" },
+  { role: "admin", grant_status: "active" },
+];
 
 /* Feeds fixtures, shaped exactly like the suiter-stays function
    responses (GET /api/vibes, GET /api/feed, GET /api/vibes/:slug), so
@@ -568,6 +635,9 @@ async function doLogin() {
 }
 
 /* Hub */
+function officialBadge(isOfficial) {
+  return isOfficial ? ' <span class="official-badge">&#10003; Official</span>' : "";
+}
 function traitBar(t) {
   const meta = (TRAIT_META[t.role] || {})[t.trait] || [t.trait, ""];
   const a = t.pole_a_pct, b = t.pole_b_pct;
@@ -578,6 +648,7 @@ function enterHub() {
   const me = state.me;
   const name = (me.profile && me.profile.display_name) || me.account.email || "Suiter member";
   $("hub-name").textContent = name;
+  $("hub-official").innerHTML = officialBadge(Boolean(me.profile && me.profile.is_official));
   $("hub-initial").textContent = (name.trim()[0] || "S").toUpperCase();
   $("hub-loc").textContent = (me.profile && me.profile.home_location) || "Feeds profile";
   $("hub-roles").innerHTML = me.roles.map((r) =>
@@ -595,6 +666,9 @@ function enterHub() {
   items.push({ key: "certificates", glyph: "&#128220;", title: "Certificates", blurb: me.certifications.length ? me.certifications.length + " on file" : "Training and certification records" });
   items.push({ key: "reviews", glyph: "&#11088;", title: "Reviews", blurb: me.reviews.count ? me.reviews.count + " reviews" : "Reviews appear after completed stays and cleans" });
   items.push({ key: "listings", glyph: "&#127968;", title: "My listings", blurb: me.listings.length ? me.listings.length + " listings" : "Listings you host appear here" });
+  if (me.roles.some((r) => r.role === "admin" && r.grant_status === "active")) {
+    items.push({ key: "admin", glyph: "&#9881;", title: "Admin", blurb: "Official profile and platform overview" });
+  }
   $("hub-menu").innerHTML = items.map((i) =>
     '<button class="menuitem" data-menu="' + i.key + '"><span style="font-size:22px">' + i.glyph + '</span><span><b>' + i.title + "</b><span>" + i.blurb + '</span></span><span class="chev">&#8250;</span></button>'
   ).join("");
@@ -606,6 +680,7 @@ function enterHub() {
 function openMenu(key) {
   const me = state.me;
   if (key === "feeds") { loadHome(); return; }
+  if (key === "admin") { loadAdmin(); return; }
   if (key === "setup") {
     const role = me.roles.some((r) => r.role === "host") && !me.roles.some((r) => r.role === "guest") ? "host" : "guest";
     state.setup = { role, idx: 0, answers: {} };
@@ -634,6 +709,70 @@ function openMenu(key) {
   $("detail-title").textContent = titles[key] || "Detail";
   $("detail-body").innerHTML = body;
   show("scr-detail");
+}
+
+/* Admin screen: official profile editor + platform overview.
+   Reached only from the hub menu, which lists Admin solely when the
+   member's roles include an active admin grant; the function enforces
+   the same rule on the PATCH and overview routes. */
+function isAdmin() {
+  return Boolean(state.me && state.me.roles.some((r) => r.role === "admin" && r.grant_status === "active"));
+}
+function renderAdminOverview(counts) {
+  const cell = (n, label) => '<div class="stat"><b>' + (n === null || n === undefined ? "…" : esc(n)) + "</b><span>" + label + "</span></div>";
+  $("admin-overview").innerHTML =
+    cell(counts.accounts, "Accounts") + cell(counts.profiles, "Profiles") +
+    cell(counts.posts, "Posts") + cell(counts.vibes, "Vibes");
+  $("admin-overview-note").textContent = state.live
+    ? "Counts from the platform tables."
+    : "Preview data: sample counts shaped like the live overview.";
+}
+function renderOfficialEditor() {
+  const p = (state.official && state.official.profile) || {};
+  $("admin-official-preview").innerHTML =
+    '<div class="posthead"><span class="pavatar">' + esc((p.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
+    "<span><b>" + esc(p.display_name || "") + officialBadge(true) + '</b><span class="sub">' + esc(p.home_location || "") + "</span></span></div>" +
+    (p.bio ? '<p style="margin:0 0 6px;font-size:14px;line-height:1.45">' + esc(p.bio) + "</p>" : "");
+  $("ad-name").value = p.display_name || "";
+  $("ad-loc").value = p.home_location || "";
+  $("ad-bio").value = p.bio || "";
+  $("ad-story").value = p.story || "";
+}
+async function loadAdmin() {
+  if (!isAdmin()) { toast("Admin access needs an active admin grant."); return; }
+  if (state.live) {
+    try {
+      const [off, ov] = await Promise.all([fn("/api/official"), fn("/api/admin/overview")]);
+      state.official = off;
+      renderAdminOverview(ov.counts || {});
+    } catch (e) { toast(e.message); return; }
+  } else {
+    state.official = JSON.parse(JSON.stringify(FIXTURE_OFFICIAL));
+    renderAdminOverview({ accounts: 214, profiles: 214, posts: FIXTURE_POSTS.length, vibes: FIXTURE_VIBES.length });
+  }
+  renderOfficialEditor();
+  show("scr-admin");
+}
+async function saveOfficial() {
+  const payload = {
+    display_name: $("ad-name").value.trim(),
+    home_location: $("ad-loc").value.trim(),
+    bio: $("ad-bio").value.trim(),
+    story: $("ad-story").value.trim(),
+  };
+  if (!payload.display_name) { toast("The official profile needs a display name."); return; }
+  if (!state.live) {
+    state.official.profile = { ...state.official.profile, ...payload };
+    renderOfficialEditor();
+    toast("Official profile saved in preview mode.");
+    return;
+  }
+  try {
+    const res = await fn("/api/admin/official", { method: "PATCH", body: JSON.stringify(payload) });
+    state.official = res;
+    renderOfficialEditor();
+    toast("Official profile saved.");
+  } catch (e) { toast(e.message); }
 }
 
 /* Verification screen */
@@ -695,7 +834,7 @@ function postCard(p) {
   const media = (p.media || []).map(mediaHtml).join("");
   return '<article class="postcard" data-post="' + esc(p.id) + '">' +
     '<div class="posthead"><span class="pavatar">' + esc((name.trim()[0] || "S").toUpperCase()) + "</span>" +
-    "<span><b>" + esc(name) + '</b><span class="sub">' + esc(p.location_tag || a.home_location || "") + " &middot; " + timeAgo(p.created_at) + "</span></span></div>" +
+    "<span><b>" + esc(name) + officialBadge(Boolean(a.is_official)) + '</b><span class="sub">' + esc(p.location_tag || a.home_location || "") + " &middot; " + timeAgo(p.created_at) + "</span></span></div>" +
     media +
     '<p class="postbody">' + esc(p.body) + "</p>" +
     (tags ? '<div class="tagrow">' + tags + "</div>" : "") +
@@ -799,7 +938,7 @@ async function openVibe(slug) {
   $("vibe-featured").innerHTML = fh
     ? '<div class="card featured" style="margin-bottom:14px"><span class="pill passed">Featured host</span>' +
       '<div class="posthead" style="margin-top:12px"><span class="pavatar">' + esc((fh.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
-      "<span><b>" + esc(fh.display_name || "") + '</b><span class="sub">' + esc(fh.home_location || "") + "</span></span></div>" +
+      "<span><b>" + esc(fh.display_name || "") + officialBadge(Boolean(fh.is_official)) + '</b><span class="sub">' + esc(fh.home_location || "") + "</span></span></div>" +
       '<p style="margin:0 0 8px;font-size:15px;line-height:1.45">' + esc(fh.hook || "") + "</p>" +
       (fh.listing_label ? '<p style="margin:0"><a href="#" onclick="return false">' + esc(fh.listing_label) + "</a></p>" : "") + "</div>"
     : "";
@@ -912,6 +1051,14 @@ $("landing-login").addEventListener("click", () => show("scr-login"));
 $("landing-discover").addEventListener("click", () => show("scr-role"));
 $("su-go").addEventListener("click", doSignup);
 $("li-go").addEventListener("click", doLogin);
+$("ad-save").addEventListener("click", saveOfficial);
+if (!state.live) { $("li-admin-preview-wrap").style.display = ""; }
+$("li-admin-preview").addEventListener("click", (e) => {
+  e.preventDefault();
+  state.me = JSON.parse(JSON.stringify(FIXTURE_ME_ADMIN));
+  enterHub();
+  toast("Previewing as an admin with sample data.");
+});
 $("logout").addEventListener("click", () => { state.token = null; state.me = null; show("scr-landing"); });
 $("setup-start").addEventListener("click", () => { renderQuestion(); show("scr-setup-q"); });
 $("q-a").addEventListener("click", () => answerSetup(10));

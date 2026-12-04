@@ -118,6 +118,26 @@
   .vibeband h2{margin:0 0 4px;font-size:24px;text-shadow:0 1px 4px rgba(0,0,0,.3)}
   .vibeband p{margin:0;font-size:14px;opacity:.92}
   .featured{border:2px solid var(--coral)}
+  /* Feeds Family, the profile bell, and notifications (2026-12-04):
+     family rows with per-member bells, the header notifications bell
+     with its unread dot, and the member profile actions. */
+  .bellbtn{position:relative;border:1px solid var(--line);background:var(--card);border-radius:999px;width:42px;height:42px;font-size:19px;line-height:1;color:var(--ink);flex:0 0 auto;cursor:pointer;padding:0}
+  .bellbtn .dot{position:absolute;top:-4px;right:-4px;background:var(--coral);color:#fff;border-radius:999px;min-width:20px;height:20px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+  .bell{border:none;background:none;font-size:22px;line-height:1;padding:6px;cursor:pointer;color:var(--sand)}
+  .bell.on{color:var(--coral)}
+  .famrow{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .famrow:last-child{border-bottom:none}
+  .famrow .who{flex:1;min-width:0}
+  .famrow b{font-family:Montserrat,sans-serif;font-size:15px}
+  .minibtn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
+  .minibtn.primary{background:var(--coral);border-color:var(--coral);color:#fff}
+  .minibtn:disabled{opacity:.55;cursor:default}
+  .teamlabel{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;background:var(--ink);color:#fff;vertical-align:2px;white-space:nowrap}
+  .clickable{cursor:pointer}
+  .notifrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .notifrow:last-child{border-bottom:none}
+  .notifrow.unread{background:var(--sea);border-radius:12px;padding-left:8px;padding-right:8px}
+  select.f{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:16px;font-family:inherit}
   /* Official platform profile badge (migration 008): renders wherever
      a profile surfaces when the profile is the official SuiterStays one. */
   .official-badge{display:inline-flex;align-items:center;gap:4px;background:var(--ink);color:#fff;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;vertical-align:2px;white-space:nowrap}
@@ -316,7 +336,7 @@
       <div class="row">
         <button class="avatar" id="home-avatar" aria-label="Your profile">S</button>
         <h2>Feeds</h2>
-        <span class="pill passed">Suiter Stays</span>
+        <button class="bellbtn" id="home-bell" aria-label="Notifications">&#128276;<span class="dot" id="home-bell-dot" style="display:none">0</span></button>
       </div>
       <div class="searchbar"><input id="home-search" type="search" placeholder="Search people, places, and Vibes" aria-label="Search"></div>
     </div>
@@ -333,6 +353,44 @@
     <div id="vibe-band"></div>
     <div id="vibe-featured"></div>
     <div id="vibe-posts"></div>
+  </div>
+</section>
+
+<!-- Screen: Feeds Family, the friends and follower list. System
+     members (the official profile and the SuiterStays team) pin at
+     the top and cannot be removed; the bell on each member controls
+     post notifications from them. -->
+<section class="screen" id="scr-family" style="justify-content:flex-start">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-hub" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Feeds Family</h2></div>
+    <div class="card">
+      <p class="muted small" style="margin:0 0 6px">Your family is your people on Feeds. The bell means their new posts come to you as notifications.</p>
+      <div id="family-requests"></div>
+      <div id="family-list"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Screen: notifications (post notifications from family members
+     whose bell is on). -->
+<section class="screen" id="scr-notifications" style="justify-content:flex-start">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Notifications</h2></div>
+    <div class="card">
+      <div id="notif-list"></div>
+      <div style="height:14px"></div>
+      <button class="btn ghost" id="notif-read-all">Mark all read</button>
+    </div>
+  </div>
+</section>
+
+<!-- Screen: a member's profile, one tap deeper from a post, a
+     featured host, or the family list. Carries the family action
+     (Add to Family, Requested, In your Family) and the bell. -->
+<section class="screen" id="scr-profile" style="justify-content:flex-start">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px">Profile</h2></div>
+    <div class="card center" id="profile-card"></div>
   </div>
 </section>
 
@@ -361,6 +419,22 @@
       <textarea class="f" id="ad-story" rows="6" maxlength="5000"></textarea>
       <div style="height:18px"></div>
       <button class="btn" id="ad-save">Save official profile</button>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <h3 style="margin:0 0 4px">Content</h3>
+      <p class="muted small" style="margin:0">The official profile posts on the strategy rotation, one post a day. Drafts publish only after approval, when their time comes.</p>
+      <div id="admin-content"></div>
+      <label class="f" for="ct-body">New draft post</label>
+      <textarea class="f" id="ct-body" rows="4" maxlength="2000" placeholder="Write it the platform way: prepared, precise, calm."></textarea>
+      <label class="f" for="ct-vibe">Vibe tag</label>
+      <select class="f" id="ct-vibe"></select>
+      <label class="f" for="ct-when">Scheduled for</label>
+      <input class="f" id="ct-when" type="datetime-local">
+      <div style="height:18px"></div>
+      <button class="btn secondary" id="ct-create">Save draft</button>
+      <div style="height:10px"></div>
+      <button class="btn ghost" id="ct-publish-due">Publish due posts now</button>
     </div>
   </div>
 </section>
@@ -424,6 +498,10 @@ const state = {
   setup: { role: null, idx: 0, answers: {} },
   feed: { vibes: [], posts: [], vibeCache: {} },
   official: null,
+  family: null,
+  notifications: null,
+  profileView: null,
+  scheduled: null,
 };
 
 const FIXTURE_ME = {
@@ -531,6 +609,58 @@ const FIXTURE_POSTS = [
     media: [{ kind: "video", url: null, alt: "Pool at sunset with desert mountains behind", glyph: "&#127964;", gradient_from: "#202B2D", gradient_to: "#B08D57" }],
     location_tag: "Scottsdale, AZ", vibe_tags: [{ slug: "luxury-living", title: "Luxury Living" }, { slug: "sweet-summer", title: "Sweet Summer" }],
     counts: { likes: 764, comments: 61, shares: 58, saves: 312 }, viewer: { liked: false, saved: false }, created_at: "2026-12-01T20:30:00Z" },
+];
+
+/* Feeds Family, notifications, and content queue fixtures, shaped
+   exactly like the function responses (GET /api/family,
+   /api/notifications, /api/admin/scheduled-posts). The official
+   profile and two SuiterStays team members are system family:
+   pinned, labeled, and not removable. The official fixture post is
+   the published day 1 post of the content rotation, so the Official
+   badge and the notification deep link both work in preview. */
+const DAY1_BODY = "Welcome to Feeds. This is the SuiterStays home base: one profile that follows you across Stays, Hosts, Cleans, and Studio. Start here. Add your photo, finish your verification, and take a look around your Feeds Family. We are already in it, along with the team. Say hello below and tell us where home is for you.";
+const DAY2_BODY = "The Suiter Standard is our training path, and lesson one is simple: a guest should never have to guess. Where the keys are. How the shower runs. What happens at checkout. Hosts and cleaners both start with that lesson at signup, because calm stays are built long before anyone arrives. Clarity is a form of hospitality.";
+const DAY3_BODY = "Vibe of the week: Sweet Summer. Long days, cold drinks, nowhere to be. Hosts tag their sunniest porches, pools, and lake mornings here, and the feed reads like the season feels. Open the Sweet Summer circle at the top of your home screen and browse what hosts have tagged. Summer people, this one is yours.";
+const FIXTURE_OFFICIAL_POST = {
+  id: "fx-p0",
+  author: { account_id: "platform", display_name: "SuiterStays", avatar_url: "SuiterStays_logo.png", home_location: "Pensacola, FL", is_official: true },
+  body: DAY1_BODY,
+  media: [], location_tag: "Pensacola, FL",
+  vibe_tags: [{ slug: "sweet-summer", title: "Sweet Summer" }],
+  counts: { likes: 96, comments: 12, shares: 7, saves: 23 },
+  viewer: { liked: false, saved: false },
+  created_at: new Date(Date.now() - 3600e3).toISOString(),
+};
+const FIXTURE_FAMILY = {
+  members: [
+    { id: "fx-fam-official", account_id: "platform", display_name: "SuiterStays", avatar_url: "SuiterStays_logo.png", home_location: "Pensacola, FL", is_official: true, status: "system", notify: true, source: "system_official", removable: false, created_at: "2026-12-03T15:00:00Z" },
+    { id: "fx-fam-admin-1", account_id: "fx-admin-1", display_name: "Hayden", avatar_url: null, home_location: "Pensacola, FL", is_official: false, status: "system", notify: false, source: "system_admin", removable: false, created_at: "2026-12-03T15:00:00Z" },
+    { id: "fx-fam-admin-2", account_id: "fx-admin-2", display_name: "Regene Du Preez", avatar_url: null, home_location: "Pensacola, FL", is_official: false, status: "system", notify: false, source: "system_admin", removable: false, created_at: "2026-12-03T15:00:00Z" },
+    { id: "fx-fam-1", account_id: "fx-h1", display_name: "Marisol Vega", avatar_url: null, home_location: "Pensacola, FL", is_official: false, status: "accepted", notify: true, source: "manual", removable: true, created_at: "2026-12-02T15:00:00Z" },
+    { id: "fx-fam-2", account_id: "fx-h2", display_name: "Elias Thorne", avatar_url: null, home_location: "Blue Ridge, GA", is_official: false, status: "accepted", notify: false, source: "manual", removable: true, created_at: "2026-12-02T16:00:00Z" },
+    { id: "fx-fam-3", account_id: "fx-h7", display_name: "Kai Nakamura", avatar_url: null, home_location: "Outer Banks, NC", is_official: false, status: "requested", notify: false, source: "manual", removable: true, created_at: "2026-12-03T09:00:00Z" },
+  ],
+  incoming_requests: [
+    { id: "fx-fam-req-1", account_id: "fx-h3", display_name: "June Okafor", avatar_url: null, home_location: "Bend, OR", is_official: false, created_at: "2026-12-03T10:00:00Z" },
+  ],
+};
+const FIXTURE_NOTIFICATIONS = {
+  notifications: [
+    { id: "fx-n1", type: "post",
+      actor: { account_id: "platform", display_name: "SuiterStays", avatar_url: "SuiterStays_logo.png", is_official: true },
+      post: { id: "fx-p0", excerpt: DAY1_BODY.slice(0, 120) + "...", created_at: FIXTURE_OFFICIAL_POST.created_at },
+      read_at: null, created_at: FIXTURE_OFFICIAL_POST.created_at },
+    { id: "fx-n2", type: "post",
+      actor: { account_id: "fx-h1", display_name: "Marisol Vega", avatar_url: null, is_official: false },
+      post: { id: "fx-p1", excerpt: "Golden hour on the cottage porch. The hammock has officially been claimed for the season.", created_at: "2026-12-03T14:20:00Z" },
+      read_at: "2026-12-03T16:00:00Z", created_at: "2026-12-03T14:20:00Z" },
+  ],
+  unread_count: 1,
+};
+const FIXTURE_SCHEDULED = [
+  { id: "fx-sched-1", author_account_id: "platform", body: DAY1_BODY, vibe_slugs: ["sweet-summer"], scheduled_for: new Date(Date.now() - 864e5).toISOString(), status: "published", published_post_id: "fx-p0", created_at: new Date(Date.now() - 2 * 864e5).toISOString() },
+  { id: "fx-sched-2", author_account_id: "platform", body: DAY2_BODY, vibe_slugs: ["cozy-cabins"], scheduled_for: new Date(Date.now() + 864e5).toISOString(), status: "draft", published_post_id: null, created_at: new Date(Date.now() - 864e5).toISOString() },
+  { id: "fx-sched-3", author_account_id: "platform", body: DAY3_BODY, vibe_slugs: ["sweet-summer"], scheduled_for: new Date(Date.now() + 2 * 864e5).toISOString(), status: "approved", published_post_id: null, created_at: new Date(Date.now() - 864e5).toISOString() },
 ];
 
 function $(id) { return document.getElementById(id); }
@@ -660,6 +790,7 @@ function enterHub() {
   const hasSetupRole = me.roles.some((r) => r.role === "guest" || r.role === "host");
   const items = [];
   items.push({ key: "feeds", glyph: "&#10024;", title: "Feeds home", blurb: "Your Vibes and timeline" });
+  items.push({ key: "family", glyph: "&#128106;", title: "Feeds Family", blurb: "Your people, and the bells you set" });
   if (hasSetupRole) items.push({ key: "setup", glyph: "&#129514;", title: "Suiter Standard Setup", blurb: me.trait_scores.length ? "Your style is on your profile" : "Six quick questions, one minute" });
   items.push({ key: "verify", glyph: "&#128737;", title: "Verification", blurb: "Your trust score and what is next" });
   items.push({ key: "achievements", glyph: "&#127942;", title: "Achievements", blurb: me.achievements.length ? me.achievements.length + " earned" : "None yet, your first stay earns one" });
@@ -680,6 +811,7 @@ function enterHub() {
 function openMenu(key) {
   const me = state.me;
   if (key === "feeds") { loadHome(); return; }
+  if (key === "family") { loadFamily(); return; }
   if (key === "admin") { loadAdmin(); return; }
   if (key === "setup") {
     const role = me.roles.some((r) => r.role === "host") && !me.roles.some((r) => r.role === "guest") ? "host" : "guest";
@@ -751,6 +883,15 @@ async function loadAdmin() {
     renderAdminOverview({ accounts: 214, profiles: 214, posts: FIXTURE_POSTS.length, vibes: FIXTURE_VIBES.length });
   }
   renderOfficialEditor();
+  if (state.live) {
+    try {
+      const sc = await fn("/api/admin/scheduled-posts");
+      state.scheduled = sc.scheduled_posts || [];
+    } catch (e) { toast(e.message); state.scheduled = state.scheduled || []; }
+  } else {
+    state.scheduled = JSON.parse(JSON.stringify(FIXTURE_SCHEDULED));
+  }
+  renderAdminContent();
   show("scr-admin");
 }
 async function saveOfficial() {
@@ -772,6 +913,334 @@ async function saveOfficial() {
     state.official = res;
     renderOfficialEditor();
     toast("Official profile saved.");
+  } catch (e) { toast(e.message); }
+}
+
+/* Feeds Family: the friends and follower list (Hayden, 2026-12-04).
+   The official profile and the SuiterStays team are system members
+   of every family: pinned first, labeled, never removable. The bell
+   on a member is their notify flag; when it is on, their new posts
+   arrive as notifications. Live mode talks to /api/family and
+   /api/notifications; fixture mode mirrors the same shapes. */
+async function loadFamily() {
+  if (state.live) {
+    try { state.family = await fn("/api/family"); }
+    catch (e) { toast(e.message); state.family = state.family || { members: [], incoming_requests: [] }; }
+  } else if (!state.family) {
+    state.family = JSON.parse(JSON.stringify(FIXTURE_FAMILY));
+  }
+  renderFamily();
+  show("scr-family");
+}
+function familyRowHtml(m) {
+  const team = m.source !== "manual" ? ' <span class="teamlabel">SuiterStays Team</span>' : "";
+  const statusNote = m.status === "requested" ? ' <span class="pill pending">Requested</span>' : "";
+  const bell = '<button class="bell' + (m.notify ? " on" : "") + '" data-bell="' + esc(m.id) + '" aria-label="Post notifications from ' + esc(m.display_name || "this member") + '">' + (m.notify ? "&#128276;" : "&#128277;") + "</button>";
+  const remove = m.removable ? '<button class="minibtn" data-remove="' + esc(m.id) + '">Remove</button>' : "";
+  return '<div class="famrow"><span class="pavatar clickable" data-profile="' + esc(m.account_id) + '">' + esc((m.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
+    '<span class="who"><b class="clickable" data-profile="' + esc(m.account_id) + '">' + esc(m.display_name || "Suiter member") + "</b>" + officialBadge(Boolean(m.is_official)) + team + statusNote +
+    '<br><span class="muted small">' + esc(m.home_location || "") + "</span></span>" + bell + remove + "</div>";
+}
+function renderFamily() {
+  const fam = state.family || { members: [], incoming_requests: [] };
+  const req = fam.incoming_requests || [];
+  $("family-requests").innerHTML = req.length
+    ? '<h3 style="margin:6px 0 2px;font-size:16px">Requests</h3>' + req.map((r) =>
+      '<div class="famrow"><span class="pavatar">' + esc((r.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
+      '<span class="who"><b>' + esc(r.display_name || "Suiter member") + "</b>" + officialBadge(Boolean(r.is_official)) +
+      '<br><span class="muted small">' + esc(r.home_location || "") + " asked to join your Feeds Family</span></span>" +
+      '<button class="minibtn primary" data-accept="' + esc(r.id) + '">Accept</button>' +
+      '<button class="minibtn" data-decline="' + esc(r.id) + '">Decline</button></div>').join("")
+    : "";
+  $("family-list").innerHTML = fam.members.length
+    ? fam.members.map(familyRowHtml).join("")
+    : '<div class="empty">No family yet.<br>People you add will gather here.</div>';
+  const root = $("scr-family");
+  root.querySelectorAll("[data-bell]").forEach((el) => el.addEventListener("click", () => toggleBell(el.getAttribute("data-bell"))));
+  root.querySelectorAll("[data-remove]").forEach((el) => el.addEventListener("click", () => removeMember(el.getAttribute("data-remove"))));
+  root.querySelectorAll("[data-accept]").forEach((el) => el.addEventListener("click", () => acceptRequest(el.getAttribute("data-accept"))));
+  root.querySelectorAll("[data-decline]").forEach((el) => el.addEventListener("click", () => removeMember(el.getAttribute("data-decline"))));
+  root.querySelectorAll("[data-profile]").forEach((el) => el.addEventListener("click", () => openProfile(el.getAttribute("data-profile"))));
+}
+async function toggleBell(id) {
+  const m = ((state.family && state.family.members) || []).find((x) => x.id === id);
+  if (!m) return;
+  const next = !m.notify;
+  if (state.live) {
+    try {
+      const res = await fn("/api/family/" + encodeURIComponent(id) + "/notify", { method: "PATCH", body: JSON.stringify({ notify: next }) });
+      Object.assign(m, res.member);
+    } catch (e) { toast(e.message); return; }
+  } else { m.notify = next; }
+  if ($("scr-family").classList.contains("active")) renderFamily();
+  if (state.profileView && state.profileView.account_id === m.account_id) renderProfile();
+  toast(next
+    ? "Post notifications on for " + (m.display_name || "this member") + "."
+    : "Post notifications off for " + (m.display_name || "this member") + ".");
+}
+async function removeMember(id) {
+  if (state.live) {
+    try { await fn("/api/family/" + encodeURIComponent(id), { method: "DELETE" }); }
+    catch (e) { toast(e.message); return; }
+  }
+  if (state.family) {
+    state.family.members = state.family.members.filter((x) => x.id !== id);
+    state.family.incoming_requests = (state.family.incoming_requests || []).filter((x) => x.id !== id);
+  }
+  renderFamily();
+  toast("Removed from your Feeds Family.");
+}
+async function acceptRequest(id) {
+  if (state.live) {
+    try {
+      await fn("/api/family/" + encodeURIComponent(id) + "/accept", { method: "POST", body: "{}" });
+      state.family = await fn("/api/family");
+    } catch (e) { toast(e.message); return; }
+  } else if (state.family) {
+    const idx = state.family.incoming_requests.findIndex((x) => x.id === id);
+    if (idx >= 0) {
+      const r = state.family.incoming_requests.splice(idx, 1)[0];
+      state.family.members.push({ id: r.id, account_id: r.account_id, display_name: r.display_name, avatar_url: r.avatar_url, home_location: r.home_location, is_official: r.is_official, status: "accepted", notify: false, source: "manual", removable: true, created_at: r.created_at });
+    }
+  }
+  renderFamily();
+  toast("Added to your Feeds Family.");
+}
+
+/* Member profile: one tap deeper from a post, a featured host, or
+   the family list. Profile basics resolve from what the shell has
+   already loaded (posts, featured hosts, family, the official
+   profile); the family action and the bell live here. */
+function findPostByAuthor(accountId) {
+  const pools = [state.feed.posts, ...Object.values(state.feed.vibeCache).map((v) => v.posts)];
+  for (const pool of pools) {
+    const hit = pool.find((p) => p.author && p.author.account_id === accountId);
+    if (hit) return hit;
+  }
+  return null;
+}
+function profileFor(accountId) {
+  if (accountId === "platform") return FIXTURE_OFFICIAL.profile;
+  if (state.official && state.official.profile && state.official.profile.account_id === accountId) return state.official.profile;
+  const post = findPostByAuthor(accountId);
+  if (post) return post.author;
+  const fh = Object.values(FIXTURE_FEATURED).find((f) => f.account_id === accountId);
+  if (fh) return fh;
+  const fam = ((state.family && state.family.members) || []).find((m) => m.account_id === accountId);
+  if (fam) return fam;
+  const req = ((state.family && state.family.incoming_requests) || []).find((r) => r.account_id === accountId);
+  if (req) return req;
+  return { account_id: accountId, display_name: "Suiter member", avatar_url: null, home_location: null, is_official: false };
+}
+async function openProfile(accountId) {
+  if (!accountId) return;
+  if (state.me && state.me.account && state.me.account.id === accountId) { enterHub(); return; }
+  if (state.live && !state.family) {
+    try { state.family = await fn("/api/family"); } catch (e) { /* render without family state */ }
+  }
+  if (!state.live && !state.family) {
+    state.family = JSON.parse(JSON.stringify(FIXTURE_FAMILY));
+  }
+  state.profileView = { account_id: accountId };
+  renderProfile();
+  show("scr-profile");
+}
+function renderProfile() {
+  const pv = state.profileView;
+  if (!pv) return;
+  const p = profileFor(pv.account_id);
+  const fam = ((state.family && state.family.members) || []).find((m) => m.account_id === pv.account_id);
+  const team = fam && fam.source !== "manual" ? ' <span class="teamlabel">SuiterStays Team</span>' : "";
+  let action = "";
+  if (!fam) {
+    action = '<button class="btn" id="pv-add">Add to Family</button>';
+  } else if (fam.status === "requested") {
+    action = '<button class="btn secondary" disabled>Requested</button>';
+  } else {
+    action = '<div><span class="pill passed">In your Family</span></div>';
+  }
+  const bell = fam
+    ? '<div style="margin-top:16px"><button class="bell' + (fam.notify ? " on" : "") + '" id="pv-bell" aria-label="Post notifications from this member">' + (fam.notify ? "&#128276;" : "&#128277;") + "</button>" +
+      '<p class="muted small" style="margin:4px 0 0">' + (fam.notify ? "You get a notification when they post." : "Tap the bell to get a notification when they post.") + "</p></div>"
+    : "";
+  $("profile-card").innerHTML =
+    '<div class="avatar">' + esc((p.display_name || "S").trim()[0].toUpperCase()) + "</div>" +
+    '<h2 style="margin:12px 0 2px">' + esc(p.display_name || "Suiter member") + "</h2>" +
+    "<div>" + officialBadge(Boolean(p.is_official)) + team + "</div>" +
+    '<p class="muted small" style="margin:6px 0 14px">' + esc(p.home_location || "Feeds profile") + "</p>" +
+    (p.bio ? '<p style="margin:0 0 14px;font-size:15px;line-height:1.45">' + esc(p.bio) + "</p>" : "") +
+    action + bell;
+  const add = $("pv-add");
+  if (add) add.addEventListener("click", () => addToFamily(pv.account_id));
+  const b = $("pv-bell");
+  if (b && fam) b.addEventListener("click", () => toggleBell(fam.id));
+}
+async function addToFamily(accountId) {
+  if (state.live) {
+    try {
+      const res = await fn("/api/family", { method: "POST", body: JSON.stringify({ account_id: accountId }) });
+      if (!state.family) state.family = { members: [], incoming_requests: [] };
+      const ix = state.family.members.findIndex((x) => x.id === res.member.id);
+      if (ix >= 0) state.family.members[ix] = res.member; else state.family.members.push(res.member);
+    } catch (e) { toast(e.message); return; }
+  } else {
+    if (!state.family) state.family = JSON.parse(JSON.stringify(FIXTURE_FAMILY));
+    const p = profileFor(accountId);
+    state.family.members.push({ id: "fx-fam-" + accountId, account_id: accountId, display_name: p.display_name, avatar_url: p.avatar_url, home_location: p.home_location, is_official: p.is_official, status: "requested", notify: false, source: "manual", removable: true, created_at: new Date().toISOString() });
+  }
+  renderProfile();
+  toast("Family request sent.");
+}
+
+/* Notifications: the header bell carries the unread count; the
+   screen lists post notifications and deep-links into the timeline. */
+function renderNotifBadge() {
+  const dot = $("home-bell-dot");
+  if (!dot) return;
+  const n = state.notifications ? state.notifications.unread_count : 0;
+  dot.style.display = n > 0 ? "flex" : "none";
+  dot.textContent = n > 99 ? "99+" : String(n);
+}
+async function refreshNotificationsQuiet() {
+  if (state.live) {
+    try { state.notifications = await fn("/api/notifications"); }
+    catch (e) { return; }
+  } else if (!state.notifications) {
+    state.notifications = JSON.parse(JSON.stringify(FIXTURE_NOTIFICATIONS));
+  }
+  renderNotifBadge();
+}
+async function loadNotifications() {
+  if (state.live) {
+    try { state.notifications = await fn("/api/notifications"); }
+    catch (e) { toast(e.message); return; }
+  } else if (!state.notifications) {
+    state.notifications = JSON.parse(JSON.stringify(FIXTURE_NOTIFICATIONS));
+  }
+  renderNotifications();
+  renderNotifBadge();
+  show("scr-notifications");
+}
+function renderNotifications() {
+  const list = (state.notifications && state.notifications.notifications) || [];
+  $("notif-list").innerHTML = list.length
+    ? list.map((n) =>
+      '<div class="notifrow' + (n.read_at ? "" : " unread") + '"><span class="pavatar">' + esc((n.actor.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
+      '<span style="flex:1"><b>' + esc(n.actor.display_name || "Suiter member") + "</b>" + officialBadge(Boolean(n.actor.is_official)) +
+      ' <span class="muted small">posted ' + timeAgo(n.created_at) + " ago</span>" +
+      (n.post ? '<br><span class="small">' + esc(n.post.excerpt) + "</span>" : "") + "</span>" +
+      (n.post ? '<button class="minibtn" data-open-post="' + esc(n.post.id) + '">View</button>' : "") + "</div>"
+    ).join("")
+    : '<div class="empty">No notifications yet.<br>Turn on the bell for a family member and their next post will land here.</div>';
+  $("notif-list").querySelectorAll("[data-open-post]").forEach((el) => {
+    el.addEventListener("click", () => openPost(el.getAttribute("data-open-post")));
+  });
+}
+async function openPost(postId) {
+  const target = (state.notifications.notifications || []).find((x) => x.post && x.post.id === postId && !x.read_at);
+  if (target) {
+    if (state.live) {
+      try { await fn("/api/notifications/read", { method: "POST", body: JSON.stringify({ ids: [target.id] }) }); }
+      catch (e) { /* marking read never blocks the jump */ }
+    }
+    target.read_at = new Date().toISOString();
+    state.notifications.unread_count = Math.max(0, state.notifications.unread_count - 1);
+    renderNotifBadge();
+  }
+  if (!findPost(postId)) { toast("That post is not in the loaded timeline yet."); return; }
+  await loadHome();
+  const el = document.querySelector('[data-post="' + postId + '"]');
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+async function markAllRead() {
+  if (state.live) {
+    try {
+      const res = await fn("/api/notifications/read", { method: "POST", body: JSON.stringify({ all: true }) });
+      state.notifications.unread_count = res.unread_count;
+      state.notifications.notifications.forEach((n) => { n.read_at = n.read_at || new Date().toISOString(); });
+    } catch (e) { toast(e.message); return; }
+  } else if (state.notifications) {
+    state.notifications.notifications.forEach((n) => { n.read_at = n.read_at || new Date().toISOString(); });
+    state.notifications.unread_count = 0;
+  }
+  renderNotifications();
+  renderNotifBadge();
+}
+
+/* Admin Content: the official profile's scheduled queue. Drafts are
+   written here, approved here, and published by the publish-due
+   route when their time comes (an admin can also run it by hand).
+   Nothing in this screen can publish an unapproved post. */
+function renderAdminContent() {
+  const rows = state.scheduled || [];
+  const when = (iso) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const tagTitles = (r) => (r.vibe_slugs || []).map((s) => {
+    const v = FIXTURE_VIBES.find((x) => x.slug === s);
+    return v ? v.title : s;
+  }).join(", ");
+  const item = (r) => {
+    const head = r.status === "draft"
+      ? '<span class="pill pending">Draft</span>'
+      : r.status === "approved" ? '<span class="pill passed">Approved</span>' : '<span class="pill">Published</span>';
+    const act = r.status === "draft" ? '<button class="minibtn primary" data-approve="' + esc(r.id) + '">Approve</button>' : "";
+    return '<div class="checkrow"><span style="flex:1">' + head + ' <span class="muted small">' + esc(when(r.scheduled_for)) + (tagTitles(r) ? " · " + esc(tagTitles(r)) : "") + '</span><br><span class="small">' + esc(r.body) + "</span></span>" + act + "</div>";
+  };
+  $("admin-content").innerHTML = rows.length
+    ? rows.map(item).join("")
+    : '<div class="empty">No scheduled posts yet.<br>The first rotation from the content strategy lands here as drafts.</div>';
+  $("admin-content").querySelectorAll("[data-approve]").forEach((el) => {
+    el.addEventListener("click", () => approveDraft(el.getAttribute("data-approve")));
+  });
+  const sel = $("ct-vibe");
+  if (sel && !sel.options.length) {
+    sel.innerHTML = FIXTURE_VIBES.map((v) => '<option value="' + esc(v.slug) + '">' + esc(v.title) + "</option>").join("");
+  }
+}
+async function approveDraft(id) {
+  const row = (state.scheduled || []).find((r) => r.id === id);
+  if (!row) return;
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/scheduled-posts/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify({ status: "approved" }) });
+      Object.assign(row, res.scheduled_post);
+    } catch (e) { toast(e.message); return; }
+  } else { row.status = "approved"; }
+  renderAdminContent();
+  toast("Draft approved. It publishes when its time comes.");
+}
+async function createDraft() {
+  const bodyText = $("ct-body").value.trim();
+  if (!bodyText) { toast("Write the post first."); return; }
+  const whenVal = $("ct-when").value;
+  if (!whenVal) { toast("Pick a scheduled time."); return; }
+  const payload = { body: bodyText, vibe_slugs: [$("ct-vibe").value], scheduled_for: new Date(whenVal).toISOString() };
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/scheduled-posts", { method: "POST", body: JSON.stringify(payload) });
+      state.scheduled = [...(state.scheduled || []), res.scheduled_post]
+        .sort((a, b) => (a.scheduled_for < b.scheduled_for ? -1 : 1));
+    } catch (e) { toast(e.message); return; }
+  } else {
+    state.scheduled = [...(state.scheduled || []), {
+      id: "fx-sched-" + Date.now(), author_account_id: "platform", body: payload.body,
+      vibe_slugs: payload.vibe_slugs, scheduled_for: payload.scheduled_for,
+      status: "draft", published_post_id: null, created_at: new Date().toISOString(),
+    }].sort((a, b) => (a.scheduled_for < b.scheduled_for ? -1 : 1));
+  }
+  $("ct-body").value = "";
+  renderAdminContent();
+  toast("Draft saved to the content queue.");
+}
+async function publishDueNow() {
+  if (!state.live) { toast("Publishing runs on the live platform."); return; }
+  try {
+    const res = await fn("/api/admin/publish-due", { method: "POST", body: "{}" });
+    const sc = await fn("/api/admin/scheduled-posts");
+    state.scheduled = sc.scheduled_posts || [];
+    renderAdminContent();
+    toast(res.published_count
+      ? "Published " + res.published_count + " due post" + (res.published_count === 1 ? "." : "s.")
+      : "Nothing due yet.");
   } catch (e) { toast(e.message); }
 }
 
@@ -833,8 +1302,8 @@ function postCard(p) {
   ).join("");
   const media = (p.media || []).map(mediaHtml).join("");
   return '<article class="postcard" data-post="' + esc(p.id) + '">' +
-    '<div class="posthead"><span class="pavatar">' + esc((name.trim()[0] || "S").toUpperCase()) + "</span>" +
-    "<span><b>" + esc(name) + officialBadge(Boolean(a.is_official)) + '</b><span class="sub">' + esc(p.location_tag || a.home_location || "") + " &middot; " + timeAgo(p.created_at) + "</span></span></div>" +
+    '<div class="posthead"><span class="pavatar clickable" data-profile="' + esc(a.account_id || "") + '">' + esc((name.trim()[0] || "S").toUpperCase()) + "</span>" +
+    '<span><b class="clickable" data-profile="' + esc(a.account_id || "") + '">' + esc(name) + officialBadge(Boolean(a.is_official)) + '</b><span class="sub">' + esc(p.location_tag || a.home_location || "") + " &middot; " + timeAgo(p.created_at) + "</span></span></div>" +
     media +
     '<p class="postbody">' + esc(p.body) + "</p>" +
     (tags ? '<div class="tagrow">' + tags + "</div>" : "") +
@@ -851,6 +1320,9 @@ function wirePostCards(root) {
   });
   root.querySelectorAll("[data-act]").forEach((el) => {
     el.addEventListener("click", () => toggleAct(el));
+  });
+  root.querySelectorAll("[data-profile]").forEach((el) => {
+    el.addEventListener("click", () => openProfile(el.getAttribute("data-profile")));
   });
 }
 function findPost(id) {
@@ -903,7 +1375,7 @@ async function loadHome() {
     } catch (e) { toast(e.message); }
   } else {
     state.feed.vibes = FIXTURE_VIBES;
-    state.feed.posts = JSON.parse(JSON.stringify(FIXTURE_POSTS));
+    state.feed.posts = [JSON.parse(JSON.stringify(FIXTURE_OFFICIAL_POST)), ...JSON.parse(JSON.stringify(FIXTURE_POSTS))];
   }
   const me = state.me;
   const name = (me && me.profile && me.profile.display_name) || "S";
@@ -911,6 +1383,7 @@ async function loadHome() {
   $("feed-note").textContent = state.live ? "" : "Preview data: sample posts shaped like the live feed.";
   renderVibeRow();
   renderTimeline(state.feed.posts);
+  await refreshNotificationsQuiet();
   show("scr-home");
 }
 async function openVibe(slug) {
@@ -925,7 +1398,7 @@ async function openVibe(slug) {
       data = {
         vibe,
         featured_host: FIXTURE_FEATURED[slug] || null,
-        posts: JSON.parse(JSON.stringify(FIXTURE_POSTS)).filter((p) => p.vibe_tags.some((t) => t.slug === slug)),
+        posts: JSON.parse(JSON.stringify([FIXTURE_OFFICIAL_POST, ...FIXTURE_POSTS])).filter((p) => p.vibe_tags.some((t) => t.slug === slug)),
       };
     }
     state.feed.vibeCache[slug] = data;
@@ -937,11 +1410,12 @@ async function openVibe(slug) {
   const fh = data.featured_host;
   $("vibe-featured").innerHTML = fh
     ? '<div class="card featured" style="margin-bottom:14px"><span class="pill passed">Featured host</span>' +
-      '<div class="posthead" style="margin-top:12px"><span class="pavatar">' + esc((fh.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
-      "<span><b>" + esc(fh.display_name || "") + officialBadge(Boolean(fh.is_official)) + '</b><span class="sub">' + esc(fh.home_location || "") + "</span></span></div>" +
+      '<div class="posthead" style="margin-top:12px"><span class="pavatar clickable" data-profile="' + esc(fh.account_id || "") + '">' + esc((fh.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
+      '<span><b class="clickable" data-profile="' + esc(fh.account_id || "") + '">' + esc(fh.display_name || "") + officialBadge(Boolean(fh.is_official)) + '</b><span class="sub">' + esc(fh.home_location || "") + "</span></span></div>" +
       '<p style="margin:0 0 8px;font-size:15px;line-height:1.45">' + esc(fh.hook || "") + "</p>" +
       (fh.listing_label ? '<p style="margin:0"><a href="#" onclick="return false">' + esc(fh.listing_label) + "</a></p>" : "") + "</div>"
     : "";
+  wirePostCards($("vibe-featured"));
   $("vibe-posts").innerHTML = data.posts.length
     ? data.posts.map(postCard).join("")
     : '<div class="empty">No posts tagged here yet.<br>Qualifying hosts tag their content into this Vibe.</div>';
@@ -1018,7 +1492,7 @@ function buildBackdrop() {
   const track = document.createElement("div");
   track.className = "backdrop-track";
   const panels = [];
-  ["scr-hub", "scr-home", "scr-role", "scr-verify", "scr-setup-intro", "scr-signup"].forEach((id) => {
+  ["scr-hub", "scr-home", "scr-family", "scr-role", "scr-verify", "scr-setup-intro", "scr-signup"].forEach((id) => {
     const src = $(id);
     if (!src) return;
     const c = src.cloneNode(true);
@@ -1060,6 +1534,10 @@ $("li-admin-preview").addEventListener("click", (e) => {
   toast("Previewing as an admin with sample data.");
 });
 $("logout").addEventListener("click", () => { state.token = null; state.me = null; show("scr-landing"); });
+$("home-bell").addEventListener("click", () => loadNotifications());
+$("notif-read-all").addEventListener("click", () => markAllRead());
+$("ct-create").addEventListener("click", () => createDraft());
+$("ct-publish-due").addEventListener("click", () => publishDueNow());
 $("setup-start").addEventListener("click", () => { renderQuestion(); show("scr-setup-q"); });
 $("q-a").addEventListener("click", () => answerSetup(10));
 $("q-mid").addEventListener("click", () => answerSetup(50));
@@ -1086,8 +1564,14 @@ state.feed.posts = JSON.parse(JSON.stringify(FIXTURE_POSTS));
 renderVibeRow();
 renderTimeline(state.feed.posts);
 renderVerify();
+state.family = JSON.parse(JSON.stringify(FIXTURE_FAMILY));
+renderFamily();
+state.notifications = JSON.parse(JSON.stringify(FIXTURE_NOTIFICATIONS));
+renderNotifBadge();
 buildBackdrop();
 state.me = null;
+state.family = null;
+state.notifications = null;
 show("scr-landing");
 </script>
 </body>

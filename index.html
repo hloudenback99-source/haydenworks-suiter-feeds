@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --coral:#F04452; --ink:#202B2D; --porcelain:#F7F6F1; --mint:#63D2B6;
@@ -97,6 +97,18 @@
   .vibeitem{flex:0 0 auto;background:none;border:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;width:76px}
   .vibecircle{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;color:#fff;font-family:Montserrat,sans-serif;font-weight:700;font-size:11px;line-height:1.25;text-shadow:0 1px 4px rgba(0,0,0,.35);border:3px solid #fff;box-shadow:0 6px 16px rgba(32,43,45,.18)}
   .vibeitem .vibelabel{font-size:11px;font-weight:600;color:var(--muted);text-align:center;line-height:1.2}
+  /* Taste Vibes (2026-12-04): a distinct group after the standard
+     Vibes. Warmer gradients in the data, a warm ring on the circle,
+     and the word Taste set in Great Vibes script, larger than the
+     Montserrat around it, everywhere a Taste Vibe title renders. */
+  .taste-word{font-family:'Great Vibes',cursive;font-weight:400;font-size:1.55em;line-height:.85;vertical-align:-.1em;letter-spacing:0}
+  .vibeitem.taste .vibecircle{border-color:#F7C873;box-shadow:0 6px 18px rgba(240,68,82,.30)}
+  .vibeitem.taste .vibelabel{color:var(--coral)}
+  .vibedivider{flex:0 0 auto;align-self:stretch;display:flex;align-items:center;justify-content:center;padding:0 2px}
+  .vibedivider span{writing-mode:vertical-rl;transform:rotate(180deg);font-family:Montserrat,sans-serif;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--coral);border-left:1px solid var(--line);padding-left:8px}
+  .vibepick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
+  .vibepick .pick{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+  .vibepick .pick.on{background:var(--coral);border-color:var(--coral);color:#fff}
   .postcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
   .posthead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
   .pavatar{width:40px;height:40px;border-radius:50%;background:var(--mint);color:var(--ink);display:flex;align-items:center;justify-content:center;font-family:Montserrat,sans-serif;font-weight:700;font-size:16px;flex:0 0 auto}
@@ -427,8 +439,9 @@
       <div id="admin-content"></div>
       <label class="f" for="ct-body">New draft post</label>
       <textarea class="f" id="ct-body" rows="4" maxlength="2000" placeholder="Write it the platform way: prepared, precise, calm."></textarea>
-      <label class="f" for="ct-vibe">Vibe tag</label>
-      <select class="f" id="ct-vibe"></select>
+      <label class="f">Vibe tags</label>
+      <div class="vibepick" id="ct-vibes"></div>
+      <p class="small muted" id="ct-vibe-note" style="margin:2px 0 0">Up to three Vibes per post. Vibes are how posts are found here; there are no hashtags.</p>
       <label class="f" for="ct-when">Scheduled for</label>
       <input class="f" id="ct-when" type="datetime-local">
       <div style="height:18px"></div>
@@ -560,14 +573,24 @@ FIXTURE_ME_ADMIN.roles = [
    responses (GET /api/vibes, GET /api/feed, GET /api/vibes/:slug), so
    the home can be reviewed offline and swaps to live data untouched. */
 const FIXTURE_VIBES = [
-  { slug: "sweet-summer", title: "Sweet Summer", category: "season", tagline: "Long days, cold drinks, nowhere to be", gradient_from: "#F7B733", gradient_to: "#F04452", sort_order: 1 },
-  { slug: "cozy-cabins", title: "Cozy Cabins", category: "stay type", tagline: "Wood smoke, wool blankets, quiet woods", gradient_from: "#D7C5A8", gradient_to: "#8A6B48", sort_order: 2 },
-  { slug: "campers-corner", title: "Campers Corner", category: "stay type", tagline: "RVs, campers, and life on wheels", gradient_from: "#63D2B6", gradient_to: "#2E7D6B", sort_order: 3 },
-  { slug: "outdoor-living", title: "Outdoor Living", category: "stay type", tagline: "Porches, fire pits, and open sky", gradient_from: "#4C956C", gradient_to: "#2F5233", sort_order: 4 },
-  { slug: "luxury-living", title: "Luxury Living", category: "stay type", tagline: "The finer stays, done properly", gradient_from: "#202B2D", gradient_to: "#B08D57", sort_order: 5 },
-  { slug: "rural-nooks", title: "Rural Nooks", category: "geography", tagline: "Small towns and slower roads", gradient_from: "#D7C5A8", gradient_to: "#A9714B", sort_order: 6 },
-  { slug: "beach-getaway", title: "Beach Getaway", category: "geography", tagline: "Salt air and sand between your toes", gradient_from: "#3EC1D3", gradient_to: "#0285A9", sort_order: 7 },
-  { slug: "family-adventure", title: "Family Adventure", category: "stay type", tagline: "Room for the whole crew", gradient_from: "#FF8C42", gradient_to: "#F04452", sort_order: 8 },
+  { slug: "sweet-summer", title: "Sweet Summer", category: "season", kind: "standard", tagline: "Long days, cold drinks, nowhere to be", gradient_from: "#F7B733", gradient_to: "#F04452", sort_order: 1 },
+  { slug: "cozy-cabins", title: "Cozy Cabins", category: "stay type", kind: "standard", tagline: "Wood smoke, wool blankets, quiet woods", gradient_from: "#D7C5A8", gradient_to: "#8A6B48", sort_order: 2 },
+  { slug: "campers-corner", title: "Campers Corner", category: "stay type", kind: "standard", tagline: "RVs, campers, and life on wheels", gradient_from: "#63D2B6", gradient_to: "#2E7D6B", sort_order: 3 },
+  { slug: "outdoor-living", title: "Outdoor Living", category: "stay type", kind: "standard", tagline: "Porches, fire pits, and open sky", gradient_from: "#4C956C", gradient_to: "#2F5233", sort_order: 4 },
+  { slug: "luxury-living", title: "Luxury Living", category: "stay type", kind: "standard", tagline: "The finer stays, done properly", gradient_from: "#202B2D", gradient_to: "#B08D57", sort_order: 5 },
+  { slug: "rural-nooks", title: "Rural Nooks", category: "geography", kind: "standard", tagline: "Small towns and slower roads", gradient_from: "#D7C5A8", gradient_to: "#A9714B", sort_order: 6 },
+  { slug: "beach-getaway", title: "Beach Getaway", category: "geography", kind: "standard", tagline: "Salt air and sand between your toes", gradient_from: "#3EC1D3", gradient_to: "#0285A9", sort_order: 7 },
+  { slug: "family-adventure", title: "Family Adventure", category: "stay type", kind: "standard", tagline: "Room for the whole crew", gradient_from: "#FF8C42", gradient_to: "#F04452", sort_order: 8 },
+  { slug: "curious-cleans", title: "Curious Cleans", category: "cleaning", kind: "standard", tagline: "The reset, done right, every time", gradient_from: "#63D2B6", gradient_to: "#0285A9", sort_order: 9 },
+  { slug: "cleaners-corner", title: "Cleaners Corner", category: "community", kind: "standard", tagline: "Tips, tricks, and turnover talk", gradient_from: "#4C956C", gradient_to: "#63D2B6", sort_order: 10 },
+  { slug: "thrill-seeker", title: "Thrill Seeker", category: "activity", kind: "standard", tagline: "For the ones who pack for the story", gradient_from: "#F04452", gradient_to: "#7A1F3D", sort_order: 11 },
+  { slug: "get-lost", title: "Get Lost", category: "geography", kind: "standard", tagline: "Wrong turns welcome", gradient_from: "#2F5233", gradient_to: "#202B2D", sort_order: 12 },
+  { slug: "taste-adventure", title: "Taste Adventure", category: "taste", kind: "taste", tagline: "Local experiences worth leaving the porch for", gradient_from: "#F5A623", gradient_to: "#F04452", sort_order: 13 },
+  { slug: "taste-flavor", title: "Taste Flavor", category: "taste", kind: "taste", tagline: "The meals people talk about on the drive home", gradient_from: "#E4572E", gradient_to: "#A9714B", sort_order: 14 },
+  { slug: "taste-curious", title: "Taste Curious", category: "taste", kind: "taste", tagline: "Small shops, odd finds, good stories", gradient_from: "#D7C5A8", gradient_to: "#E8833A", sort_order: 15 },
+  { slug: "taste-self-care", title: "Taste Self Care", category: "taste", kind: "taste", tagline: "Soak, stretch, breathe: reset while you stay", gradient_from: "#E8A87C", gradient_to: "#C97B4A", sort_order: 16 },
+  { slug: "taste-relaxation", title: "Taste Relaxation", category: "taste", kind: "taste", tagline: "Slow mornings and softer landings", gradient_from: "#D7C5A8", gradient_to: "#B08D57", sort_order: 17 },
+  { slug: "taste-thrills", title: "Taste Thrills", category: "taste", kind: "taste", tagline: "Local adrenaline, booked like a local", gradient_from: "#F7B733", gradient_to: "#D7263D", sort_order: 18 },
 ];
 const FIXTURE_FEATURED = {
   "sweet-summer": { account_id: "fx-h1", display_name: "Marisol Vega", avatar_url: null, home_location: "Pensacola, FL", hook: "I host the kind of summer I grew up loving: slow mornings, a grill that is always warm, and the beach ten minutes out.", listing_label: "See Marisol's Gulf Breeze cottage" },
@@ -583,32 +606,42 @@ const FIXTURE_POSTS = [
   { id: "fx-p1", author: { account_id: "fx-h1", display_name: "Marisol Vega", avatar_url: null, home_location: "Pensacola, FL" },
     body: "Golden hour on the cottage porch. The hammock has officially been claimed for the season.",
     media: [{ kind: "image", url: null, alt: "Porch hammock at golden hour", glyph: "&#127796;", gradient_from: "#F7B733", gradient_to: "#F04452" }],
-    location_tag: "Gulf Breeze, FL", vibe_tags: [{ slug: "sweet-summer", title: "Sweet Summer" }, { slug: "beach-getaway", title: "Beach Getaway" }],
+    location_tag: "Gulf Breeze, FL", vibe_tags: [{ slug: "sweet-summer", title: "Sweet Summer", kind: "standard" }, { slug: "beach-getaway", title: "Beach Getaway", kind: "standard" }],
     counts: { likes: 128, comments: 14, shares: 9, saves: 41 }, viewer: { liked: false, saved: false }, created_at: "2026-12-03T14:20:00Z" },
   { id: "fx-p2", author: { account_id: "fx-h2", display_name: "Elias Thorne", avatar_url: null, home_location: "Blue Ridge, GA" },
     body: "First fire of the season in the creekside cabin. Guests left a note that just said: we get it now.",
     media: [{ kind: "video", url: null, alt: "Fireplace crackling in a wood cabin", glyph: "&#128293;", gradient_from: "#D7C5A8", gradient_to: "#8A6B48" }],
-    location_tag: "Blue Ridge, GA", vibe_tags: [{ slug: "cozy-cabins", title: "Cozy Cabins" }],
+    location_tag: "Blue Ridge, GA", vibe_tags: [{ slug: "cozy-cabins", title: "Cozy Cabins", kind: "standard" }],
     counts: { likes: 342, comments: 38, shares: 27, saves: 96 }, viewer: { liked: true, saved: false }, created_at: "2026-12-03T11:05:00Z" },
   { id: "fx-p3", author: { account_id: "fx-h7", display_name: "Kai Nakamura", avatar_url: null, home_location: "Outer Banks, NC" },
     body: "Dune house rule number one: rinse off, then watch the sun drop from the outdoor shower. Trust us on the order.",
     media: [{ kind: "image", url: null, alt: "Sunset over the dunes", glyph: "&#127958;", gradient_from: "#3EC1D3", gradient_to: "#0285A9" }],
-    location_tag: "Outer Banks, NC", vibe_tags: [{ slug: "beach-getaway", title: "Beach Getaway" }],
+    location_tag: "Outer Banks, NC", vibe_tags: [{ slug: "beach-getaway", title: "Beach Getaway", kind: "standard" }],
     counts: { likes: 517, comments: 52, shares: 44, saves: 203 }, viewer: { liked: false, saved: true }, created_at: "2026-12-02T22:40:00Z" },
   { id: "fx-p4", author: { account_id: "fx-h3", display_name: "June Okafor", avatar_url: null, home_location: "Bend, OR" },
     body: "Site 7 got its string lights tonight. The high desert does the rest.",
     media: [{ kind: "image", url: null, alt: "Camper under string lights at dusk", glyph: "&#9978;", gradient_from: "#63D2B6", gradient_to: "#2E7D6B" }],
-    location_tag: "Bend, OR", vibe_tags: [{ slug: "campers-corner", title: "Campers Corner" }, { slug: "outdoor-living", title: "Outdoor Living" }],
+    location_tag: "Bend, OR", vibe_tags: [{ slug: "campers-corner", title: "Campers Corner", kind: "standard" }, { slug: "outdoor-living", title: "Outdoor Living", kind: "standard" }],
     counts: { likes: 264, comments: 21, shares: 18, saves: 87 }, viewer: { liked: false, saved: false }, created_at: "2026-12-02T18:15:00Z" },
   { id: "fx-p5", author: { account_id: "fx-h8", display_name: "The O'Donnell Family", avatar_url: null, home_location: "Gatlinburg, TN" },
     body: "Capture the flag, championship round. The bunk room strategists are undefeated this season.",
-    media: [], location_tag: "Gatlinburg, TN", vibe_tags: [{ slug: "family-adventure", title: "Family Adventure" }],
+    media: [], location_tag: "Gatlinburg, TN", vibe_tags: [{ slug: "family-adventure", title: "Family Adventure", kind: "standard" }],
     counts: { likes: 89, comments: 30, shares: 4, saves: 12 }, viewer: { liked: false, saved: false }, created_at: "2026-12-02T15:02:00Z" },
   { id: "fx-p6", author: { account_id: "fx-h5", display_name: "Priya Anand", avatar_url: null, home_location: "Scottsdale, AZ" },
     body: "Sunset service at the estate pool. Some stays are a place to sleep. This one is the plan.",
     media: [{ kind: "video", url: null, alt: "Pool at sunset with desert mountains behind", glyph: "&#127964;", gradient_from: "#202B2D", gradient_to: "#B08D57" }],
-    location_tag: "Scottsdale, AZ", vibe_tags: [{ slug: "luxury-living", title: "Luxury Living" }, { slug: "sweet-summer", title: "Sweet Summer" }],
+    location_tag: "Scottsdale, AZ", vibe_tags: [{ slug: "luxury-living", title: "Luxury Living", kind: "standard" }, { slug: "sweet-summer", title: "Sweet Summer", kind: "standard" }],
     counts: { likes: 764, comments: 61, shares: 58, saves: 312 }, viewer: { liked: false, saved: false }, created_at: "2026-12-01T20:30:00Z" },
+  { id: "fx-p7", author: { account_id: "fx-c1", display_name: "Dana Whitfield", avatar_url: null, home_location: "Pensacola, FL" },
+    body: "Turnover trick that saves me twenty minutes a clean: photograph the room exactly as the checklist wants it left, then clean to the photo. The last item on every one of my checklists is retake the photo. Guests walk into the picture.",
+    media: [{ kind: "image", url: null, alt: "A freshly reset bedroom, photographed for the checklist", glyph: "&#128716;", gradient_from: "#63D2B6", gradient_to: "#0285A9" }],
+    location_tag: "Pensacola, FL", vibe_tags: [{ slug: "curious-cleans", title: "Curious Cleans", kind: "standard" }, { slug: "cleaners-corner", title: "Cleaners Corner", kind: "standard" }],
+    counts: { likes: 187, comments: 42, shares: 15, saves: 88 }, viewer: { liked: false, saved: false }, created_at: "2026-12-03T09:12:00Z" },
+  { id: "fx-p8", author: { account_id: "fx-h6", display_name: "Walter Briggs", avatar_url: null, home_location: "Marfa, TX" },
+    body: "Guest asked for the scenic route to the Marfa Lights. There is no scenic route. There is one road, a sky doing all the work, and a mystery at the end of it. Get a little lost out here. It is the point.",
+    media: [{ kind: "image", url: null, alt: "A single desert road under a huge evening sky", glyph: "&#127964;", gradient_from: "#F04452", gradient_to: "#7A1F3D" }],
+    location_tag: "Marfa, TX", vibe_tags: [{ slug: "get-lost", title: "Get Lost", kind: "standard" }, { slug: "thrill-seeker", title: "Thrill Seeker", kind: "standard" }],
+    counts: { likes: 231, comments: 19, shares: 22, saves: 64 }, viewer: { liked: false, saved: false }, created_at: "2026-12-02T20:45:00Z" },
 ];
 
 /* Feeds Family, notifications, and content queue fixtures, shaped
@@ -626,7 +659,7 @@ const FIXTURE_OFFICIAL_POST = {
   author: { account_id: "platform", display_name: "SuiterStays", avatar_url: "SuiterStays_logo.png", home_location: "Pensacola, FL", is_official: true },
   body: DAY1_BODY,
   media: [], location_tag: "Pensacola, FL",
-  vibe_tags: [{ slug: "sweet-summer", title: "Sweet Summer" }],
+  vibe_tags: [{ slug: "sweet-summer", title: "Sweet Summer", kind: "standard" }],
   counts: { likes: 96, comments: 12, shares: 7, saves: 23 },
   viewer: { liked: false, saved: false },
   created_at: new Date(Date.now() - 3600e3).toISOString(),
@@ -1175,7 +1208,7 @@ function renderAdminContent() {
   const rows = state.scheduled || [];
   const when = (iso) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const tagTitles = (r) => (r.vibe_slugs || []).map((s) => {
-    const v = FIXTURE_VIBES.find((x) => x.slug === s);
+    const v = vibeCatalog().find((x) => x.slug === s);
     return v ? v.title : s;
   }).join(", ");
   const item = (r) => {
@@ -1191,10 +1224,32 @@ function renderAdminContent() {
   $("admin-content").querySelectorAll("[data-approve]").forEach((el) => {
     el.addEventListener("click", () => approveDraft(el.getAttribute("data-approve")));
   });
-  const sel = $("ct-vibe");
-  if (sel && !sel.options.length) {
-    sel.innerHTML = FIXTURE_VIBES.map((v) => '<option value="' + esc(v.slug) + '">' + esc(v.title) + "</option>").join("");
-  }
+  renderCtVibes();
+}
+/* The composer Vibe picker. Vibes replace hashtags (Hayden's rule,
+   2026-12-04): a post carries at most three Vibe tags, picked here
+   as toggle chips. A fourth pick is refused with a toast and the
+   note under the picker; the function enforces the same cap. */
+let ctVibeSel = [];
+function vibeCatalog() {
+  return state.feed && state.feed.vibes && state.feed.vibes.length ? state.feed.vibes : FIXTURE_VIBES;
+}
+function renderCtVibes() {
+  const box = $("ct-vibes");
+  if (!box) return;
+  box.innerHTML = vibeCatalog().map((v) =>
+    '<button type="button" class="pick' + (ctVibeSel.includes(v.slug) ? " on" : "") + '" data-pick="' + esc(v.slug) + '">' + vibeTitleHtml(v) + "</button>"
+  ).join("");
+  box.querySelectorAll("[data-pick]").forEach((el) => {
+    el.addEventListener("click", () => toggleCtVibe(el.getAttribute("data-pick")));
+  });
+}
+function toggleCtVibe(slug) {
+  const i = ctVibeSel.indexOf(slug);
+  if (i >= 0) { ctVibeSel.splice(i, 1); }
+  else if (ctVibeSel.length >= 3) { toast("Up to three Vibes per post."); return; }
+  else { ctVibeSel.push(slug); }
+  renderCtVibes();
 }
 async function approveDraft(id) {
   const row = (state.scheduled || []).find((r) => r.id === id);
@@ -1213,7 +1268,7 @@ async function createDraft() {
   if (!bodyText) { toast("Write the post first."); return; }
   const whenVal = $("ct-when").value;
   if (!whenVal) { toast("Pick a scheduled time."); return; }
-  const payload = { body: bodyText, vibe_slugs: [$("ct-vibe").value], scheduled_for: new Date(whenVal).toISOString() };
+  const payload = { body: bodyText, vibe_slugs: [...ctVibeSel], scheduled_for: new Date(whenVal).toISOString() };
   if (state.live) {
     try {
       const res = await fn("/api/admin/scheduled-posts", { method: "POST", body: JSON.stringify(payload) });
@@ -1228,6 +1283,7 @@ async function createDraft() {
     }].sort((a, b) => (a.scheduled_for < b.scheduled_for ? -1 : 1));
   }
   $("ct-body").value = "";
+  ctVibeSel = [];
   renderAdminContent();
   toast("Draft saved to the content queue.");
 }
@@ -1298,7 +1354,7 @@ function postCard(p) {
   const a = p.author || {};
   const name = a.display_name || "Suiter member";
   const tags = (p.vibe_tags || []).map((t) =>
-    '<button class="tagchip" data-vibe="' + esc(t.slug) + '">' + esc(t.title) + "</button>"
+    '<button class="tagchip" data-vibe="' + esc(t.slug) + '">' + vibeTitleHtml(t) + "</button>"
   ).join("");
   const media = (p.media || []).map(mediaHtml).join("");
   return '<article class="postcard" data-post="' + esc(p.id) + '">' +
@@ -1350,12 +1406,27 @@ function toggleAct(el) {
     toast("Comments open with the full Feeds build.");
   }
 }
+/* A Vibe title, rendered. Taste Vibes (kind 'taste') set the word
+   Taste in the Great Vibes script, larger than the Montserrat around
+   it; every other title is plain Montserrat. Used by the carousel,
+   the Vibe feed header, and post tag chips, so the treatment is the
+   same everywhere a Vibe title appears. */
+function vibeTitleHtml(v) {
+  const t = esc((v && v.title) || "");
+  if (v && v.kind === "taste") {
+    return t.replace(/^Taste(?=\s|$)/, '<span class="taste-word">Taste</span>');
+  }
+  return t;
+}
 function renderVibeRow() {
-  $("vibe-row").innerHTML = state.feed.vibes.map((v) =>
-    '<button class="vibeitem" data-vibe="' + esc(v.slug) + '">' +
-    '<span class="vibecircle" style="background:linear-gradient(135deg,' + esc(v.gradient_from) + "," + esc(v.gradient_to) + ')">' + esc(v.title) + "</span>" +
-    '<span class="vibelabel">' + esc(v.title) + "</span></button>"
-  ).join("");
+  const item = (v) =>
+    '<button class="vibeitem' + (v.kind === "taste" ? " taste" : "") + '" data-vibe="' + esc(v.slug) + '">' +
+    '<span class="vibecircle" style="background:linear-gradient(135deg,' + esc(v.gradient_from) + "," + esc(v.gradient_to) + ')">' + vibeTitleHtml(v) + "</span>" +
+    '<span class="vibelabel">' + vibeTitleHtml(v) + "</span></button>";
+  const standard = state.feed.vibes.filter((v) => v.kind !== "taste");
+  const tastes = state.feed.vibes.filter((v) => v.kind === "taste");
+  $("vibe-row").innerHTML = standard.map(item).join("") +
+    (tastes.length ? '<span class="vibedivider" aria-hidden="true"><span>Tastes</span></span>' + tastes.map(item).join("") : "");
   $("vibe-row").querySelectorAll("[data-vibe]").forEach((el) => {
     el.addEventListener("click", () => openVibe(el.getAttribute("data-vibe")));
   });
@@ -1404,9 +1475,9 @@ async function openVibe(slug) {
     state.feed.vibeCache[slug] = data;
   }
   const v = data.vibe;
-  $("vibe-title").textContent = v.title;
+  $("vibe-title").innerHTML = vibeTitleHtml(v);
   $("vibe-band").innerHTML = '<div class="vibeband" style="background:linear-gradient(135deg,' + esc(v.gradient_from) + "," + esc(v.gradient_to) + ')"><h2>' +
-    esc(v.title) + "</h2><p>" + esc(v.tagline || "") + "</p></div>";
+    vibeTitleHtml(v) + "</h2><p>" + esc(v.tagline || "") + "</p></div>";
   const fh = data.featured_host;
   $("vibe-featured").innerHTML = fh
     ? '<div class="card featured" style="margin-bottom:14px"><span class="pill passed">Featured host</span>' +

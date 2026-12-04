@@ -83,6 +83,41 @@
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:var(--ink);color:#fff;border-radius:999px;padding:11px 18px;font-size:14px;display:none;max-width:90vw;text-align:center;z-index:50}
   .score{font-family:Montserrat,sans-serif;font-size:44px;font-weight:700;color:var(--coral);line-height:1}
   a{color:var(--coral)}
+  /* Feeds home (Hayden's layout ruling, 2026-12-03): account and search
+     header, the Vibes carousel, then the timeline. Meta-style post cards
+     with TikTok-style media emphasis. */
+  .homehead{position:sticky;top:0;z-index:5;background:rgba(247,246,241,.94);backdrop-filter:blur(8px);padding:14px 0 10px;width:100%}
+  .homehead .row{display:flex;align-items:center;gap:10px}
+  .homehead .avatar{width:42px;height:42px;font-size:18px;margin:0;flex:0 0 auto;border:none;cursor:pointer}
+  .homehead h2{margin:0;font-size:19px;flex:1}
+  .searchbar{margin-top:10px}
+  .searchbar input{width:100%;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:15px}
+  .viberow{display:flex;gap:14px;overflow-x:auto;padding:16px 2px 8px;scrollbar-width:none;width:100%}
+  .viberow::-webkit-scrollbar{display:none}
+  .vibeitem{flex:0 0 auto;background:none;border:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;width:76px}
+  .vibecircle{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;color:#fff;font-family:Montserrat,sans-serif;font-weight:700;font-size:11px;line-height:1.25;text-shadow:0 1px 4px rgba(0,0,0,.35);border:3px solid #fff;box-shadow:0 6px 16px rgba(32,43,45,.18)}
+  .vibeitem .vibelabel{font-size:11px;font-weight:600;color:var(--muted);text-align:center;line-height:1.2}
+  .postcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+  .posthead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .pavatar{width:40px;height:40px;border-radius:50%;background:var(--mint);color:var(--ink);display:flex;align-items:center;justify-content:center;font-family:Montserrat,sans-serif;font-weight:700;font-size:16px;flex:0 0 auto}
+  .posthead b{font-family:Montserrat,sans-serif;font-size:14px;display:block}
+  .posthead span.sub{color:var(--muted);font-size:12px}
+  .postmedia{border-radius:16px;overflow:hidden;margin:0 -16px 12px;position:relative}
+  .postmedia .frame{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;text-align:center;padding:18px}
+  .postmedia .glyph{font-size:52px;line-height:1}
+  .postmedia .cap{font-family:Montserrat,sans-serif;font-weight:600;font-size:15px;text-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .postmedia img,.postmedia video{width:100%;height:100%;object-fit:cover;display:block}
+  .playbadge{position:absolute;right:12px;bottom:12px;background:rgba(32,43,45,.72);color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600}
+  .postbody{margin:0 0 10px;font-size:15px;line-height:1.45}
+  .tagrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  .tagchip{background:var(--sea);border:none;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer}
+  .actions{display:flex;gap:4px;border-top:1px solid var(--line);padding-top:8px}
+  .act{flex:1;background:none;border:none;padding:8px 2px;font-size:13px;font-weight:600;color:var(--muted);border-radius:10px}
+  .act.on{color:var(--coral)}
+  .vibeband{border-radius:var(--radius);padding:22px;color:#fff;margin-bottom:14px;box-shadow:var(--shadow)}
+  .vibeband h2{margin:0 0 4px;font-size:24px;text-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .vibeband p{margin:0;font-size:14px;opacity:.92}
+  .featured{border:2px solid var(--coral)}
   /* Landing and login backdrop: the app's own screens drifting slowly behind
      the foreground, blurred and washed so the card on top stays readable.
      Built by buildBackdrop() from the real screen markup in fixture state. */
@@ -264,6 +299,33 @@
   </div>
 </section>
 
+<!-- Screen: feeds home (header, Vibes carousel, timeline) -->
+<section class="screen" id="scr-home" style="justify-content:flex-start;padding-top:0">
+  <div class="wrap">
+    <div class="homehead">
+      <div class="row">
+        <button class="avatar" id="home-avatar" aria-label="Your profile">S</button>
+        <h2>Feeds</h2>
+        <span class="pill passed">Suiter Stays</span>
+      </div>
+      <div class="searchbar"><input id="home-search" type="search" placeholder="Search people, places, and Vibes" aria-label="Search"></div>
+    </div>
+    <div class="viberow" id="vibe-row" aria-label="Vibes"></div>
+    <div id="timeline"></div>
+    <p class="center small muted" id="feed-note" style="margin:6px 0 18px"></p>
+  </div>
+</section>
+
+<!-- Screen: one Vibe's feed (featured host pinned, then tagged posts) -->
+<section class="screen" id="scr-vibe" style="justify-content:flex-start">
+  <div class="wrap">
+    <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button><h2 style="margin:0;font-size:20px" id="vibe-title">Vibe</h2></div>
+    <div id="vibe-band"></div>
+    <div id="vibe-featured"></div>
+    <div id="vibe-posts"></div>
+  </div>
+</section>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -321,6 +383,7 @@ const state = {
   role: "guest",
   me: null,
   setup: { role: null, idx: 0, answers: {} },
+  feed: { vibes: [], posts: [], vibeCache: {} },
 };
 
 const FIXTURE_ME = {
@@ -347,6 +410,61 @@ const FIXTURE_ME = {
   achievements: [],
   listings: [],
 };
+
+/* Feeds fixtures, shaped exactly like the suiter-stays function
+   responses (GET /api/vibes, GET /api/feed, GET /api/vibes/:slug), so
+   the home can be reviewed offline and swaps to live data untouched. */
+const FIXTURE_VIBES = [
+  { slug: "sweet-summer", title: "Sweet Summer", category: "season", tagline: "Long days, cold drinks, nowhere to be", gradient_from: "#F7B733", gradient_to: "#F04452", sort_order: 1 },
+  { slug: "cozy-cabins", title: "Cozy Cabins", category: "stay type", tagline: "Wood smoke, wool blankets, quiet woods", gradient_from: "#D7C5A8", gradient_to: "#8A6B48", sort_order: 2 },
+  { slug: "campers-corner", title: "Campers Corner", category: "stay type", tagline: "RVs, campers, and life on wheels", gradient_from: "#63D2B6", gradient_to: "#2E7D6B", sort_order: 3 },
+  { slug: "outdoor-living", title: "Outdoor Living", category: "stay type", tagline: "Porches, fire pits, and open sky", gradient_from: "#4C956C", gradient_to: "#2F5233", sort_order: 4 },
+  { slug: "luxury-living", title: "Luxury Living", category: "stay type", tagline: "The finer stays, done properly", gradient_from: "#202B2D", gradient_to: "#B08D57", sort_order: 5 },
+  { slug: "rural-nooks", title: "Rural Nooks", category: "geography", tagline: "Small towns and slower roads", gradient_from: "#D7C5A8", gradient_to: "#A9714B", sort_order: 6 },
+  { slug: "beach-getaway", title: "Beach Getaway", category: "geography", tagline: "Salt air and sand between your toes", gradient_from: "#3EC1D3", gradient_to: "#0285A9", sort_order: 7 },
+  { slug: "family-adventure", title: "Family Adventure", category: "stay type", tagline: "Room for the whole crew", gradient_from: "#FF8C42", gradient_to: "#F04452", sort_order: 8 },
+];
+const FIXTURE_FEATURED = {
+  "sweet-summer": { account_id: "fx-h1", display_name: "Marisol Vega", avatar_url: null, home_location: "Pensacola, FL", hook: "I host the kind of summer I grew up loving: slow mornings, a grill that is always warm, and the beach ten minutes out.", listing_label: "See Marisol's Gulf Breeze cottage" },
+  "cozy-cabins": { account_id: "fx-h2", display_name: "Elias Thorne", avatar_url: null, home_location: "Blue Ridge, GA", hook: "Two cabins, one woodpile, zero televisions. Come hear the creek.", listing_label: "See Elias's creekside cabins" },
+  "campers-corner": { account_id: "fx-h3", display_name: "June Okafor", avatar_url: null, home_location: "Bend, OR", hook: "Full hookups, big sky, and a camp store that still runs on the honor system.", listing_label: "See June's high desert sites" },
+  "outdoor-living": { account_id: "fx-h4", display_name: "Beau Landry", avatar_url: null, home_location: "Lafayette, LA", hook: "The porch is the living room here. Everything else is just where you sleep.", listing_label: "See Beau's bayou porch house" },
+  "luxury-living": { account_id: "fx-h5", display_name: "Priya Anand", avatar_url: null, home_location: "Scottsdale, AZ", hook: "Private chef on call, sunset pool, linens you will want to take home. Please do not take the linens.", listing_label: "See Priya's desert estate" },
+  "rural-nooks": { account_id: "fx-h6", display_name: "Walter Briggs", avatar_url: null, home_location: "Marfa, TX", hook: "One stoplight, endless sky, and the best breakfast tacos in the county at the cafe next door.", listing_label: "See Walter's Marfa cottage" },
+  "beach-getaway": { account_id: "fx-h7", display_name: "Kai Nakamura", avatar_url: null, home_location: "Outer Banks, NC", hook: "Fall asleep to the surf. The outdoor shower at sunset is the whole review, honestly.", listing_label: "See Kai's dune house" },
+  "family-adventure": { account_id: "fx-h8", display_name: "The O'Donnell Family", avatar_url: null, home_location: "Gatlinburg, TN", hook: "Bunk room for six kids, a game loft, and a yard built for capture the flag.", listing_label: "See the O'Donnell lodge" },
+};
+const FIXTURE_POSTS = [
+  { id: "fx-p1", author: { account_id: "fx-h1", display_name: "Marisol Vega", avatar_url: null, home_location: "Pensacola, FL" },
+    body: "Golden hour on the cottage porch. The hammock has officially been claimed for the season.",
+    media: [{ kind: "image", url: null, alt: "Porch hammock at golden hour", glyph: "&#127796;", gradient_from: "#F7B733", gradient_to: "#F04452" }],
+    location_tag: "Gulf Breeze, FL", vibe_tags: [{ slug: "sweet-summer", title: "Sweet Summer" }, { slug: "beach-getaway", title: "Beach Getaway" }],
+    counts: { likes: 128, comments: 14, shares: 9, saves: 41 }, viewer: { liked: false, saved: false }, created_at: "2026-12-03T14:20:00Z" },
+  { id: "fx-p2", author: { account_id: "fx-h2", display_name: "Elias Thorne", avatar_url: null, home_location: "Blue Ridge, GA" },
+    body: "First fire of the season in the creekside cabin. Guests left a note that just said: we get it now.",
+    media: [{ kind: "video", url: null, alt: "Fireplace crackling in a wood cabin", glyph: "&#128293;", gradient_from: "#D7C5A8", gradient_to: "#8A6B48" }],
+    location_tag: "Blue Ridge, GA", vibe_tags: [{ slug: "cozy-cabins", title: "Cozy Cabins" }],
+    counts: { likes: 342, comments: 38, shares: 27, saves: 96 }, viewer: { liked: true, saved: false }, created_at: "2026-12-03T11:05:00Z" },
+  { id: "fx-p3", author: { account_id: "fx-h7", display_name: "Kai Nakamura", avatar_url: null, home_location: "Outer Banks, NC" },
+    body: "Dune house rule number one: rinse off, then watch the sun drop from the outdoor shower. Trust us on the order.",
+    media: [{ kind: "image", url: null, alt: "Sunset over the dunes", glyph: "&#127958;", gradient_from: "#3EC1D3", gradient_to: "#0285A9" }],
+    location_tag: "Outer Banks, NC", vibe_tags: [{ slug: "beach-getaway", title: "Beach Getaway" }],
+    counts: { likes: 517, comments: 52, shares: 44, saves: 203 }, viewer: { liked: false, saved: true }, created_at: "2026-12-02T22:40:00Z" },
+  { id: "fx-p4", author: { account_id: "fx-h3", display_name: "June Okafor", avatar_url: null, home_location: "Bend, OR" },
+    body: "Site 7 got its string lights tonight. The high desert does the rest.",
+    media: [{ kind: "image", url: null, alt: "Camper under string lights at dusk", glyph: "&#9978;", gradient_from: "#63D2B6", gradient_to: "#2E7D6B" }],
+    location_tag: "Bend, OR", vibe_tags: [{ slug: "campers-corner", title: "Campers Corner" }, { slug: "outdoor-living", title: "Outdoor Living" }],
+    counts: { likes: 264, comments: 21, shares: 18, saves: 87 }, viewer: { liked: false, saved: false }, created_at: "2026-12-02T18:15:00Z" },
+  { id: "fx-p5", author: { account_id: "fx-h8", display_name: "The O'Donnell Family", avatar_url: null, home_location: "Gatlinburg, TN" },
+    body: "Capture the flag, championship round. The bunk room strategists are undefeated this season.",
+    media: [], location_tag: "Gatlinburg, TN", vibe_tags: [{ slug: "family-adventure", title: "Family Adventure" }],
+    counts: { likes: 89, comments: 30, shares: 4, saves: 12 }, viewer: { liked: false, saved: false }, created_at: "2026-12-02T15:02:00Z" },
+  { id: "fx-p6", author: { account_id: "fx-h5", display_name: "Priya Anand", avatar_url: null, home_location: "Scottsdale, AZ" },
+    body: "Sunset service at the estate pool. Some stays are a place to sleep. This one is the plan.",
+    media: [{ kind: "video", url: null, alt: "Pool at sunset with desert mountains behind", glyph: "&#127964;", gradient_from: "#202B2D", gradient_to: "#B08D57" }],
+    location_tag: "Scottsdale, AZ", vibe_tags: [{ slug: "luxury-living", title: "Luxury Living" }, { slug: "sweet-summer", title: "Sweet Summer" }],
+    counts: { likes: 764, comments: 61, shares: 58, saves: 312 }, viewer: { liked: false, saved: false }, created_at: "2026-12-01T20:30:00Z" },
+];
 
 function $(id) { return document.getElementById(id); }
 function show(id) {
@@ -470,6 +588,7 @@ function enterHub() {
     : "";
   const hasSetupRole = me.roles.some((r) => r.role === "guest" || r.role === "host");
   const items = [];
+  items.push({ key: "feeds", glyph: "&#10024;", title: "Feeds home", blurb: "Your Vibes and timeline" });
   if (hasSetupRole) items.push({ key: "setup", glyph: "&#129514;", title: "Suiter Standard Setup", blurb: me.trait_scores.length ? "Your style is on your profile" : "Six quick questions, one minute" });
   items.push({ key: "verify", glyph: "&#128737;", title: "Verification", blurb: "Your trust score and what is next" });
   items.push({ key: "achievements", glyph: "&#127942;", title: "Achievements", blurb: me.achievements.length ? me.achievements.length + " earned" : "None yet, your first stay earns one" });
@@ -486,6 +605,7 @@ function enterHub() {
 }
 function openMenu(key) {
   const me = state.me;
+  if (key === "feeds") { loadHome(); return; }
   if (key === "setup") {
     const role = me.roles.some((r) => r.role === "host") && !me.roles.some((r) => r.role === "guest") ? "host" : "guest";
     state.setup = { role, idx: 0, answers: {} };
@@ -540,6 +660,154 @@ function renderVerify() {
     (v.hard_fail ? '<p class="center" style="color:var(--coral);font-weight:600">A hard fail is on this record. Some roles stay closed until it is resolved with our team.</p>' : "") +
     '<p class="small muted">Current level: ' + (v.level_achieved ? esc(v.levels[v.level_achieved - 1].label) : "Not yet verified") + ". Higher levels unlock stays whose hosts ask for stronger verification. Upgrades are paid by the guest who wants them, and paying is its own signal that you take this seriously.</p>" +
     rows;
+}
+
+/* Feeds home: header, Vibes carousel, timeline (layout ruling).
+   Live mode reads GET /api/vibes, /api/feed, /api/vibes/:slug from the
+   suiter-stays function; fixture mode uses the FIXTURE_ data above,
+   shaped identically. Engagement buttons update locally in this pass;
+   the engagement write route is a later slice, noted in the report. */
+function timeAgo(iso) {
+  const secs = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (secs < 3600) return Math.max(1, Math.floor(secs / 60)) + "m";
+  if (secs < 86400) return Math.floor(secs / 3600) + "h";
+  return Math.floor(secs / 86400) + "d";
+}
+function mediaHtml(m) {
+  if (m.url) {
+    const inner = m.kind === "video"
+      ? '<video src="' + esc(m.url) + '" muted playsinline preload="metadata" aria-label="' + esc(m.alt || "Post video") + '"></video>'
+      : '<img src="' + esc(m.url) + '" alt="' + esc(m.alt || "Post photo") + '">';
+    return '<div class="postmedia" style="aspect-ratio:' + (m.kind === "video" ? "4/5" : "4/3") + '">' + inner +
+      (m.kind === "video" ? '<span class="playbadge">&#9654; Video</span>' : "") + "</div>";
+  }
+  const g = "linear-gradient(135deg," + (m.gradient_from || "#63D2B6") + "," + (m.gradient_to || "#2E7D6B") + ")";
+  return '<div class="postmedia"><div class="frame" style="background:' + g + ";aspect-ratio:" + (m.kind === "video" ? "4/5" : "4/3") + '">' +
+    '<span class="glyph">' + (m.glyph || "&#127968;") + '</span><span class="cap">' + esc(m.alt || "") + "</span></div>" +
+    (m.kind === "video" ? '<span class="playbadge">&#9654; Video</span>' : "") + "</div>";
+}
+function postCard(p) {
+  const a = p.author || {};
+  const name = a.display_name || "Suiter member";
+  const tags = (p.vibe_tags || []).map((t) =>
+    '<button class="tagchip" data-vibe="' + esc(t.slug) + '">' + esc(t.title) + "</button>"
+  ).join("");
+  const media = (p.media || []).map(mediaHtml).join("");
+  return '<article class="postcard" data-post="' + esc(p.id) + '">' +
+    '<div class="posthead"><span class="pavatar">' + esc((name.trim()[0] || "S").toUpperCase()) + "</span>" +
+    "<span><b>" + esc(name) + '</b><span class="sub">' + esc(p.location_tag || a.home_location || "") + " &middot; " + timeAgo(p.created_at) + "</span></span></div>" +
+    media +
+    '<p class="postbody">' + esc(p.body) + "</p>" +
+    (tags ? '<div class="tagrow">' + tags + "</div>" : "") +
+    '<div class="actions">' +
+    '<button class="act' + (p.viewer && p.viewer.liked ? " on" : "") + '" data-act="like" data-id="' + esc(p.id) + '">&#9829; ' + p.counts.likes + "</button>" +
+    '<button class="act" data-act="comment" data-id="' + esc(p.id) + '">&#128172; ' + p.counts.comments + "</button>" +
+    '<button class="act" data-act="share" data-id="' + esc(p.id) + '">&#128228; ' + p.counts.shares + "</button>" +
+    '<button class="act' + (p.viewer && p.viewer.saved ? " on" : "") + '" data-act="save" data-id="' + esc(p.id) + '">&#128278; ' + p.counts.saves + "</button>" +
+    "</div></article>";
+}
+function wirePostCards(root) {
+  root.querySelectorAll("[data-vibe]").forEach((el) => {
+    el.addEventListener("click", () => openVibe(el.getAttribute("data-vibe")));
+  });
+  root.querySelectorAll("[data-act]").forEach((el) => {
+    el.addEventListener("click", () => toggleAct(el));
+  });
+}
+function findPost(id) {
+  return state.feed.posts.find((p) => p.id === id) ||
+    Object.values(state.feed.vibeCache).flatMap((v) => v.posts).find((p) => p.id === id);
+}
+function toggleAct(el) {
+  const kind = el.getAttribute("data-act");
+  const post = findPost(el.getAttribute("data-id"));
+  if (!post) return;
+  if (kind === "like" || kind === "save") {
+    const flag = kind === "like" ? "liked" : "saved";
+    const countKey = kind === "like" ? "likes" : "saves";
+    post.viewer[flag] = !post.viewer[flag];
+    post.counts[countKey] += post.viewer[flag] ? 1 : -1;
+    document.querySelectorAll('[data-act="' + kind + '"][data-id="' + post.id + '"]').forEach((b) => {
+      b.classList.toggle("on", post.viewer[flag]);
+      b.innerHTML = (kind === "like" ? "&#9829; " : "&#128278; ") + post.counts[countKey];
+    });
+  } else if (kind === "share") {
+    post.counts.shares += 1;
+    el.innerHTML = "&#128228; " + post.counts.shares;
+    toast("Link copied in spirit. Sharing ships with the full Feeds build.");
+  } else {
+    toast("Comments open with the full Feeds build.");
+  }
+}
+function renderVibeRow() {
+  $("vibe-row").innerHTML = state.feed.vibes.map((v) =>
+    '<button class="vibeitem" data-vibe="' + esc(v.slug) + '">' +
+    '<span class="vibecircle" style="background:linear-gradient(135deg,' + esc(v.gradient_from) + "," + esc(v.gradient_to) + ')">' + esc(v.title) + "</span>" +
+    '<span class="vibelabel">' + esc(v.title) + "</span></button>"
+  ).join("");
+  $("vibe-row").querySelectorAll("[data-vibe]").forEach((el) => {
+    el.addEventListener("click", () => openVibe(el.getAttribute("data-vibe")));
+  });
+}
+function renderTimeline(posts) {
+  $("timeline").innerHTML = posts.length
+    ? posts.map(postCard).join("")
+    : '<div class="empty">Nothing here yet.<br>Posts from hosts and guests you follow will gather here.</div>';
+  wirePostCards($("timeline"));
+}
+async function loadHome() {
+  if (state.live) {
+    try {
+      const [v, f] = await Promise.all([fn("/api/vibes"), fn("/api/feed")]);
+      state.feed.vibes = v.vibes;
+      state.feed.posts = f.posts;
+    } catch (e) { toast(e.message); }
+  } else {
+    state.feed.vibes = FIXTURE_VIBES;
+    state.feed.posts = JSON.parse(JSON.stringify(FIXTURE_POSTS));
+  }
+  const me = state.me;
+  const name = (me && me.profile && me.profile.display_name) || "S";
+  $("home-avatar").textContent = (String(name).trim()[0] || "S").toUpperCase();
+  $("feed-note").textContent = state.live ? "" : "Preview data: sample posts shaped like the live feed.";
+  renderVibeRow();
+  renderTimeline(state.feed.posts);
+  show("scr-home");
+}
+async function openVibe(slug) {
+  let data = state.feed.vibeCache[slug];
+  if (!data) {
+    if (state.live) {
+      try { data = await fn("/api/vibes/" + encodeURIComponent(slug)); }
+      catch (e) { toast(e.message); return; }
+    } else {
+      const vibe = FIXTURE_VIBES.find((v) => v.slug === slug);
+      if (!vibe) return;
+      data = {
+        vibe,
+        featured_host: FIXTURE_FEATURED[slug] || null,
+        posts: JSON.parse(JSON.stringify(FIXTURE_POSTS)).filter((p) => p.vibe_tags.some((t) => t.slug === slug)),
+      };
+    }
+    state.feed.vibeCache[slug] = data;
+  }
+  const v = data.vibe;
+  $("vibe-title").textContent = v.title;
+  $("vibe-band").innerHTML = '<div class="vibeband" style="background:linear-gradient(135deg,' + esc(v.gradient_from) + "," + esc(v.gradient_to) + ')"><h2>' +
+    esc(v.title) + "</h2><p>" + esc(v.tagline || "") + "</p></div>";
+  const fh = data.featured_host;
+  $("vibe-featured").innerHTML = fh
+    ? '<div class="card featured" style="margin-bottom:14px"><span class="pill passed">Featured host</span>' +
+      '<div class="posthead" style="margin-top:12px"><span class="pavatar">' + esc((fh.display_name || "S").trim()[0].toUpperCase()) + "</span>" +
+      "<span><b>" + esc(fh.display_name || "") + '</b><span class="sub">' + esc(fh.home_location || "") + "</span></span></div>" +
+      '<p style="margin:0 0 8px;font-size:15px;line-height:1.45">' + esc(fh.hook || "") + "</p>" +
+      (fh.listing_label ? '<p style="margin:0"><a href="#" onclick="return false">' + esc(fh.listing_label) + "</a></p>" : "") + "</div>"
+    : "";
+  $("vibe-posts").innerHTML = data.posts.length
+    ? data.posts.map(postCard).join("")
+    : '<div class="empty">No posts tagged here yet.<br>Qualifying hosts tag their content into this Vibe.</div>';
+  wirePostCards($("vibe-posts"));
+  show("scr-vibe");
 }
 
 /* Setup flow */
@@ -611,7 +879,7 @@ function buildBackdrop() {
   const track = document.createElement("div");
   track.className = "backdrop-track";
   const panels = [];
-  ["scr-hub", "scr-role", "scr-verify", "scr-setup-intro", "scr-signup"].forEach((id) => {
+  ["scr-hub", "scr-home", "scr-role", "scr-verify", "scr-setup-intro", "scr-signup"].forEach((id) => {
     const src = $(id);
     if (!src) return;
     const c = src.cloneNode(true);
@@ -649,11 +917,27 @@ $("setup-start").addEventListener("click", () => { renderQuestion(); show("scr-s
 $("q-a").addEventListener("click", () => answerSetup(10));
 $("q-mid").addEventListener("click", () => answerSetup(50));
 $("q-b").addEventListener("click", () => answerSetup(90));
+$("home-avatar").addEventListener("click", () => { if (state.me) enterHub(); });
+$("home-search").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) { renderTimeline(state.feed.posts); return; }
+  renderTimeline(state.feed.posts.filter((p) =>
+    (p.body || "").toLowerCase().includes(q) ||
+    (p.location_tag || "").toLowerCase().includes(q) ||
+    ((p.author && p.author.display_name) || "").toLowerCase().includes(q) ||
+    (p.vibe_tags || []).some((t) => t.title.toLowerCase().includes(q))
+  ));
+});
 renderRoles();
-/* Fill the hub and verification screens with fixture data first, so the
-   backdrop panels show the app as a living preview, then clone them. */
+/* Fill the hub, home, and verification screens with fixture data first,
+   so the backdrop panels show the app as a living preview, then clone
+   them. */
 state.me = JSON.parse(JSON.stringify(FIXTURE_ME));
 enterHub();
+state.feed.vibes = FIXTURE_VIBES;
+state.feed.posts = JSON.parse(JSON.stringify(FIXTURE_POSTS));
+renderVibeRow();
+renderTimeline(state.feed.posts);
 renderVerify();
 buildBackdrop();
 state.me = null;

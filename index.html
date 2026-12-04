@@ -6,7 +6,7 @@
 <title>Suiter Stays Feeds</title>
 <meta name="description" content="Your Suiter Stays profile, verification, and community home.">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./SuiterStays_Hearticon_mini.png" type="image/png">
+<link rel="icon" href="./suiter-mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -83,20 +83,56 @@
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:var(--ink);color:#fff;border-radius:999px;padding:11px 18px;font-size:14px;display:none;max-width:90vw;text-align:center;z-index:50}
   .score{font-family:Montserrat,sans-serif;font-size:44px;font-weight:700;color:var(--coral);line-height:1}
   a{color:var(--coral)}
+  /* Landing and login backdrop: the app's own screens drifting slowly behind
+     the foreground, blurred and washed so the card on top stays readable.
+     Built by buildBackdrop() from the real screen markup in fixture state. */
+  .screen{position:relative;z-index:1}
+  .backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
+  body.has-backdrop .backdrop{opacity:1;visibility:visible;transition:opacity .6s ease}
+  .backdrop-scale{position:absolute;inset:-6%;filter:blur(7px) saturate(.9);-webkit-filter:blur(7px) saturate(.9)}
+  .backdrop-track{display:flex;flex-direction:column;animation:bd-scroll 95s linear infinite;animation-play-state:paused;will-change:transform}
+  body.has-backdrop .backdrop-track{animation-play-state:running}
+  @keyframes bd-scroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+  .backdrop-wash{position:absolute;inset:0;background:linear-gradient(180deg,rgba(247,246,241,.68),rgba(247,246,241,.84))}
+  .backdrop .screen{display:flex;min-height:0;justify-content:flex-start;padding:30px 20px}
+  .float-card{background:rgba(255,255,255,.96);box-shadow:0 24px 48px rgba(32,43,45,.16)}
+  @media (prefers-reduced-motion: reduce){
+    .backdrop-track{animation:none}
+  }
 </style>
 </head>
 <body>
 
+<!-- Brand lockup: transparent SVG render of the kit artwork (traced from
+     SuiterStays_logo.png; see BACKDROP-PASS-REPORT.md). Defined once here,
+     placed with <use> on the landing and role screens. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="suiter-lockup">
+      <path d="M603 187L540 254L479 187L387 251L387 407L539 531L692 407L692 251Z M540 278L561 301L540 322L519 302Z M474 208L529 266L497 302L540 344L583 302L551 266L604 208L676 258L676 401L540 512L403 401L403 259Z" fill="#FF0000" fill-rule="evenodd"/>
+      <path d="M398 659L409 672L454 670L495 658L522 669L540 672L562 669L583 658L619 669L671 672L682 660L541 547Z M430 655L539 567L650 655L612 652L573 635L573 646L569 650L550 656L534 656L515 651L507 646L508 635L471 651L451 655Z" fill="#2F312E" fill-rule="evenodd"/>
+      <text x="208" y="810" font-family="Montserrat, Inter, sans-serif" font-weight="600" font-size="114" textLength="663" lengthAdjust="spacingAndGlyphs"><tspan fill="#FF0000">Suiter</tspan><tspan fill="#202B2D">Stays</tspan></text>
+      <text x="202" y="882" font-family="Montserrat, Inter, sans-serif" font-weight="500" font-size="51" fill="#202B2D" textLength="128" lengthAdjust="spacingAndGlyphs">Work</text>
+      <text x="392" y="882" font-family="Montserrat, Inter, sans-serif" font-weight="500" font-size="51" fill="#202B2D" textLength="237" lengthAdjust="spacingAndGlyphs">Vacation</text>
+      <text x="692" y="882" font-family="Montserrat, Inter, sans-serif" font-weight="500" font-size="51" fill="#202B2D" textLength="186" lengthAdjust="spacingAndGlyphs">Explore</text>
+      <path d="M12 20.7C6.4 16.9 2.5 13.2 2.5 8.9 2.5 5.8 4.9 3.5 7.7 3.5c1.7 0 3.3.8 4.3 2.1.9-1.3 2.6-2.1 4.3-2.1 2.8 0 5.2 2.3 5.2 5.4 0 4.3-3.9 8-9.5 11.8z" fill="#FF0000" transform="translate(352 856) scale(0.875 0.917)"/>
+      <path d="M12 20.7C6.4 16.9 2.5 13.2 2.5 8.9 2.5 5.8 4.9 3.5 7.7 3.5c1.7 0 3.3.8 4.3 2.1.9-1.3 2.6-2.1 4.3-2.1 2.8 0 5.2 2.3 5.2 5.4 0 4.3-3.9 8-9.5 11.8z" fill="#FF0000" transform="translate(651 856) scale(0.833 0.917)"/>
+    </g>
+  </defs>
+</svg>
+
 <!-- Screen: landing (shared across all shells: kit logo, one line, two buttons) -->
 <section class="screen" id="scr-landing">
   <div class="wrap">
-    <div class="logo" style="justify-content:center;margin-bottom:8px">
-      <img src="./SuiterStays_logo.png" alt="Suiter Stays" style="height:150px;width:auto;display:block">
-    </div>
-    <p class="center muted" style="margin:0 0 26px">Your Suiter Stays profile, verification, and community home.</p>
-    <div class="stack">
-      <button class="btn" id="landing-discover">discover</button>
-      <button class="btn outline" id="landing-login">login</button>
+    <div class="card float-card">
+      <div class="logo" style="justify-content:center;margin-bottom:8px">
+        <svg viewBox="195 172 690 738" role="img" aria-label="Suiter Stays" style="height:150px;width:140px;display:block"><use href="#suiter-lockup"/></svg>
+      </div>
+      <p class="center muted" style="margin:0 0 26px">Your Suiter Stays profile, verification, and community home.</p>
+      <div class="stack">
+        <button class="btn" id="landing-discover">Discover</button>
+        <button class="btn outline" id="landing-login">Login</button>
+      </div>
     </div>
   </div>
 </section>
@@ -105,7 +141,7 @@
 <section class="screen" id="scr-role">
   <div class="wrap">
     <div class="logo" style="justify-content:center;margin-bottom:8px">
-      <img src="./SuiterStays_logo.png" alt="Suiter Stays" style="height:110px;width:auto;display:block">
+      <svg viewBox="195 172 690 738" role="img" aria-label="Suiter Stays" style="height:110px;width:103px;display:block"><use href="#suiter-lockup"/></svg>
     </div>
     <h1 class="center" style="font-size:26px;margin:10px 0 6px">Welcome to Suiter Stays</h1>
     <p class="center muted" style="margin:0 0 22px">One quick question before anything else.<br>Who are you joining as?</p>
@@ -139,7 +175,7 @@
 <section class="screen" id="scr-login">
   <div class="wrap">
     <div class="topbar"><button class="backbtn" data-back="scr-role" aria-label="Back">&#8592;</button></div>
-    <div class="card">
+    <div class="card float-card">
       <h2 style="margin:0 0 4px">Welcome back</h2>
       <p class="muted small" style="margin:0">Log in with the same email and password you use on every Suiter Stays surface.</p>
       <label class="f" for="li-email">Email</label>
@@ -316,6 +352,7 @@ function $(id) { return document.getElementById(id); }
 function show(id) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $(id).classList.add("active");
+  document.body.classList.toggle("has-backdrop", id === "scr-landing" || id === "scr-login");
   window.scrollTo(0, 0);
 }
 let toastTimer = null;
@@ -561,6 +598,43 @@ function renderResult(role, traits, rating) {
   show("scr-setup-result");
 }
 
+/* Backdrop: a slow, blurred scroll through the app itself behind the
+   landing and login screens. The panels are clones of the real screens,
+   rendered in fixture state, stripped of ids and interactivity. The track
+   holds the set twice so the vertical loop is seamless. */
+function buildBackdrop() {
+  const bd = document.createElement("div");
+  bd.className = "backdrop";
+  bd.setAttribute("aria-hidden", "true");
+  const scale = document.createElement("div");
+  scale.className = "backdrop-scale";
+  const track = document.createElement("div");
+  track.className = "backdrop-track";
+  const panels = [];
+  ["scr-hub", "scr-role", "scr-verify", "scr-setup-intro", "scr-signup"].forEach((id) => {
+    const src = $(id);
+    if (!src) return;
+    const c = src.cloneNode(true);
+    c.removeAttribute("id");
+    c.classList.remove("active");
+    c.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    c.querySelectorAll("button, input, select, textarea, a").forEach((n) => {
+      n.setAttribute("tabindex", "-1");
+      if (n.tagName === "BUTTON" || n.tagName === "INPUT" || n.tagName === "SELECT" || n.tagName === "TEXTAREA") n.disabled = true;
+      n.removeAttribute("href");
+    });
+    panels.push(c);
+  });
+  panels.forEach((p) => track.appendChild(p));
+  panels.forEach((p) => track.appendChild(p.cloneNode(true)));
+  scale.appendChild(track);
+  bd.appendChild(scale);
+  const wash = document.createElement("div");
+  wash.className = "backdrop-wash";
+  bd.appendChild(wash);
+  document.body.insertBefore(bd, document.body.firstChild);
+}
+
 /* Wiring */
 document.querySelectorAll("[data-back]").forEach((el) => {
   el.addEventListener("click", () => show(el.getAttribute("data-back")));
@@ -576,6 +650,13 @@ $("q-a").addEventListener("click", () => answerSetup(10));
 $("q-mid").addEventListener("click", () => answerSetup(50));
 $("q-b").addEventListener("click", () => answerSetup(90));
 renderRoles();
+/* Fill the hub and verification screens with fixture data first, so the
+   backdrop panels show the app as a living preview, then clone them. */
+state.me = JSON.parse(JSON.stringify(FIXTURE_ME));
+enterHub();
+renderVerify();
+buildBackdrop();
+state.me = null;
 show("scr-landing");
 </script>
 </body>

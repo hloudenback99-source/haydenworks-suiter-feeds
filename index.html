@@ -2278,8 +2278,176 @@ function renderProfileSections() {
     ).join("") + '<p class="muted small" style="margin:6px 0 0">Tap a listing on the Hosts surface to step into its funnel.</p>';
   }
   html += card("about", "About", about || '<div class="empty">Nothing here yet.</div>');
+  // (d) The Taste storefront (Phase 6): when this account holds a
+  // set-up Taste profile, its business, services, and per-service
+  // stories render here, on the one profile every surface shares.
+  const taste = d.taste || null;
+  if (taste) {
+    const tmoney = (c) => "$" + (Number(c) / 100).toFixed(2).replace(/\.00$/, "");
+    let t = "";
+    if (taste.business) {
+      t += '<p style="margin:0 0 6px"><b>' + esc(taste.business.legal_name) + '</b> <span class="pill ' + (taste.vetting_status === "verified" ? "passed" : "pending") + '">' + esc(String(taste.vetting_status || "not started").replace(/_/g, " ")) + "</span></p>";
+    }
+    if ((taste.categories || []).length) {
+      t += '<div class="chips" style="margin:0 0 8px">' + taste.categories.map((c) => '<span class="chip">' + esc(c) + "</span>").join("") + "</div>";
+    }
+    if (taste.service_area) t += '<p class="muted small" style="margin:0 0 10px">Serves ' + esc(taste.service_area) + "</p>";
+    const svcs = taste.services || [];
+    t += svcs.length ? svcs.map((sv, i) =>
+      '<div class="checkrow"><span style="flex:1"><b>' + esc(sv.name) + "</b>" +
+      (sv.description ? '<br><span class="muted small">' + esc(sv.description) + "</span>" : "") +
+      (sv.story ? '<br><button type="button" class="btn ghost" style="width:auto;padding:6px 12px;margin-top:6px" data-tstory="' + i + '">Read the story</button><span id="tstory-' + i + '" style="display:none;white-space:pre-wrap;font-size:14px;line-height:1.5">' + esc(sv.story) + "</span>" : "") +
+      "</span>" + (sv.base_price_cents != null ? '<span class="pill passed">' + tmoney(sv.base_price_cents) + "</span>" : '<span class="pill pending">Priced in the bid</span>') + "</div>"
+    ).join("") : '<div class="empty">No services listed yet.<br>Services and their prices appear here as the Taste adds them.</div>';
+    if (!own && state.me) {
+      t += '<div style="height:12px"></div><button class="btn" id="pv-pitch">Pitch this Taste to a host</button><div id="pitch-box"></div>';
+    }
+    if (own) t += '<div id="taste-own"></div>';
+    html += card("taste", "Taste storefront", t);
+  }
   host.innerHTML = html;
+  host.querySelectorAll("[data-tstory]").forEach((el) => el.addEventListener("click", () => {
+    const span = $("tstory-" + el.getAttribute("data-tstory"));
+    if (span) span.style.display = span.style.display === "none" ? "block" : "none";
+  }));
+  const pitchBtn = $("pv-pitch");
+  if (pitchBtn && taste) pitchBtn.addEventListener("click", () => openPitch(taste.account_id));
+  if (own && taste) renderTasteOwn(taste);
 }
+/* ---------------- Tastes (Phase 6) ----------------
+   The pitch is the guest door: anyone can pitch a Taste to a host
+   for a listing they have a stay on. Hosts never pitch; for their
+   own listings the same panel sends the work request instead. */
+async function openPitch(tasteAccountId) {
+  const box = $("pitch-box");
+  if (!box) return;
+  box.innerHTML = '<p class="muted small" style="margin:10px 0 0">Finding your stays and listings...</p>';
+  let options = [];
+  try {
+    const got = await Promise.all([
+      fn("/api/bookings").catch(() => ({ bookings: [] })),
+      fn("/api/listings").catch(() => ({ listings: [] })),
+    ]);
+    const seen = new Map();
+    for (const l of got[1].listings || []) seen.set(l.id, { id: l.id, title: l.title || "Untitled listing", mode: "request" });
+    for (const b of got[0].bookings || []) {
+      if (!seen.has(b.listing_id)) seen.set(b.listing_id, { id: b.listing_id, title: b.listing_title || "A stay you booked", mode: "pitch" });
+    }
+    options = Array.from(seen.values());
+  } catch (e) { /* fall through to the honest empty state */ }
+  if (!options.length) {
+    box.innerHTML = '<p class="muted small" style="margin:10px 0 0">Pitching needs a stay to attach to. Book a listing, or host one, and the pitch can name it; the host always has the final say.</p>';
+    return;
+  }
+  box.innerHTML =
+    '<label class="f" for="pitch-listing">For which listing?</label>' +
+    '<select class="f" id="pitch-listing">' + options.map((o) =>
+      '<option value="' + esc(o.id) + '" data-mode="' + o.mode + '">' + esc(o.title) + (o.mode === "request" ? " (your listing)" : "") + "</option>"
+    ).join("") + "</select>" +
+    '<label class="f" for="pitch-note">A note for the host</label>' +
+    '<input class="f" id="pitch-note" maxlength="500" placeholder="Why this Taste, for this stay">' +
+    '<div style="height:12px"></div><button class="btn" id="pitch-send">Send</button>' +
+    '<p class="muted small" style="margin:8px 0 0" id="pitch-hint"></p>';
+  const sel = $("pitch-listing");
+  const hint = () => {
+    const mode = sel.options[sel.selectedIndex].getAttribute("data-mode");
+    $("pitch-hint").textContent = mode === "request"
+      ? "This is your listing, so this sends the work request directly. The Taste bids, you both approve, and only then is it booked in."
+      : "The host of this listing decides. If they send the request and the Taste bids, both sides approve before anything is booked in.";
+    $("pitch-send").textContent = mode === "request" ? "Send the work request" : "Pitch to the host";
+  };
+  sel.addEventListener("change", hint);
+  hint();
+  $("pitch-send").addEventListener("click", async () => {
+    const mode = sel.options[sel.selectedIndex].getAttribute("data-mode");
+    const note = $("pitch-note").value.trim();
+    try {
+      if (mode === "request") {
+        await fn("/api/tastes/relationships", { method: "POST", body: JSON.stringify({ taste_account_id: tasteAccountId, listing_id: sel.value, terms: note ? { note } : {} }) });
+        toast("Work request sent. The Taste can bid from here.");
+      } else {
+        await fn("/api/tastes/pitch", { method: "POST", body: JSON.stringify({ taste_account_id: tasteAccountId, listing_id: sel.value, note: note || undefined }) });
+        toast("Pitched. The host takes it from here.");
+      }
+      box.innerHTML = "";
+    } catch (e) { toast(e.message); }
+  });
+}
+/* The Taste owner's side of the machine, on their own profile:
+   add a service, and work the requests hosts send (bid, approve,
+   negotiate, decline, end) without leaving Feeds. */
+async function renderTasteOwn(taste) {
+  const hostEl = $("taste-own");
+  if (!hostEl) return;
+  hostEl.innerHTML =
+    '<h4 style="margin:16px 0 4px">Add a service</h4>' +
+    '<label class="f" for="ts-name">Service name</label><input class="f" id="ts-name" maxlength="120">' +
+    '<label class="f" for="ts-price">Price in dollars (optional, it can live in your bid)</label><input class="f" id="ts-price" type="number" min="0" step="1">' +
+    '<div style="height:10px"></div><button class="btn secondary" id="ts-add">Add service</button>' +
+    '<h4 style="margin:18px 0 4px">Work requests</h4><div id="taste-inbox"><p class="muted small">Loading...</p></div>';
+  $("ts-add").addEventListener("click", async () => {
+    const name = $("ts-name").value.trim();
+    if (!name) { toast("Name the service first."); return; }
+    const dollars = Number($("ts-price").value);
+    try {
+      await fn("/api/me/taste/services", { method: "POST", body: JSON.stringify({ name, base_price_cents: dollars > 0 ? Math.round(dollars * 100) : undefined }) });
+      toast("Service added. Give it a story in Studio.");
+      openOwnProfile();
+    } catch (e) { toast(e.message); }
+  });
+  loadTasteInbox(taste);
+}
+async function loadTasteInbox(taste) {
+  const box = $("taste-inbox");
+  if (!box) return;
+  let rels = [];
+  try { rels = (await fn("/api/tastes/relationships?as=taste")).relationships || []; }
+  catch (e) { box.innerHTML = '<p class="muted small">Requests could not load here. They are waiting in the Hosts and Feeds inboxes either way.</p>'; return; }
+  if (!rels.length) { box.innerHTML = '<div class="empty">No requests yet.<br>When a host sends your Taste a work request, it lands here.</div>'; return; }
+  const tmoney = (c) => "$" + (Number(c) / 100).toFixed(2).replace(/\.00$/, "");
+  box.innerHTML = rels.map((r) => {
+    let actions = "";
+    if (r.status === "pitched") actions = '<p class="muted small" style="margin:6px 0 0">A guest pitched you to this host. The host decides next.</p>';
+    if (r.status === "requested") {
+      actions = '<label class="f" for="tb-amt-' + r.id + '">Your bid, in dollars</label><input class="f" id="tb-amt-' + r.id + '" type="number" min="0" step="1">' +
+        (taste.services || []).filter((sv) => sv.status === "active").map((sv) =>
+          '<label style="display:block;margin:6px 0"><input type="checkbox" class="tb-svc" data-rel="' + r.id + '" value="' + esc(sv.id) + '"> ' + esc(sv.name) + "</label>").join("") +
+        '<div style="height:8px"></div><button class="btn" data-tact="bid" data-rel="' + r.id + '">Send bid</button> ' +
+        '<button class="btn ghost" data-tact="decline" data-rel="' + r.id + '">Decline</button>';
+    }
+    if (r.status === "bid" || r.status === "negotiating") {
+      actions = '<button class="btn" data-tact="approve" data-rel="' + r.id + '">Approve the bid</button> ' +
+        '<button class="btn ghost" data-tact="decline" data-rel="' + r.id + '">Decline</button>' +
+        (r.status === "bid" ? '<label class="f" for="tb-amt-' + r.id + '">Or counter, in dollars</label><input class="f" id="tb-amt-' + r.id + '" type="number" min="0" step="1"><div style="height:8px"></div><button class="btn secondary" data-tact="negotiate" data-rel="' + r.id + '">Send counter</button>' : "");
+    }
+    if (r.status === "approved") actions = '<button class="btn ghost" data-tact="end" data-rel="' + r.id + '">End this pairing</button>';
+    return '<div class="checkrow"><span style="flex:1"><b>' + esc(r.listing_title || "A listing") + '</b> with ' + esc(r.host_name || "the host") +
+      (r.bid_amount_cents != null ? '<br><span class="muted small">Bid ' + tmoney(r.bid_amount_cents) + "</span>" : "") +
+      actions + '</span><span class="pill ' + (r.status === "approved" ? "passed" : "pending") + '">' + esc(r.status) + "</span></div>";
+  }).join("");
+  box.querySelectorAll("[data-tact]").forEach((el) => el.addEventListener("click", async () => {
+    const relId = el.getAttribute("data-rel");
+    const act = el.getAttribute("data-tact");
+    try {
+      if (act === "bid") {
+        const amt = Number(($("tb-amt-" + relId) || {}).value);
+        const svcIds = Array.from(box.querySelectorAll('.tb-svc[data-rel="' + relId + '"]:checked')).map((c) => c.value);
+        await fn("/api/tastes/relationships/" + relId + "/bid", { method: "POST", body: JSON.stringify({ amount_cents: amt > 0 ? Math.round(amt * 100) : undefined, service_ids: svcIds }) });
+        toast("Bid sent.");
+      } else if (act === "negotiate") {
+        const amt = Number(($("tb-amt-" + relId) || {}).value);
+        if (!(amt > 0)) { toast("Put a counter price in first."); return; }
+        await fn("/api/tastes/relationships/" + relId + "/negotiate", { method: "POST", body: JSON.stringify({ amount_cents: Math.round(amt * 100) }) });
+        toast("Counter sent.");
+      } else {
+        await fn("/api/tastes/relationships/" + relId + "/" + act, { method: "POST", body: JSON.stringify({}) });
+        toast(act === "approve" ? "Approved on your side." : act === "end" ? "Pairing ended." : "Declined.");
+      }
+      loadTasteInbox(taste);
+    } catch (e) { toast(e.message); }
+  }));
+}
+
 /* (d) The member's own posts timeline: pinned first (the function
    orders them), each rendered exactly like a timeline post. */
 function renderProfilePosts() {

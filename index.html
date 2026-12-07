@@ -366,10 +366,12 @@
     <div class="topbar"><button class="backbtn" data-back="scr-home" aria-label="Back">&#8592;</button></div>
     <div class="card center">
       <h2 style="margin:0 0 8px">The Suiter Standard Setup</h2>
-      <p class="muted" style="margin:0 0 6px">Six quick questions. No right answers.</p>
-      <p class="muted" style="margin:0">Your answers show hosts and guests what kind of <span id="setup-role-word">guest</span> you are, so everyone knows what to expect. It takes about a minute.</p>
+      <p class="muted" style="margin:0 0 6px">Eight quick questions for your <span id="setup-role-word">guest</span> style. There are no wrong answers and no score to pass.</p>
+      <p class="muted" style="margin:0">This just helps the people you stay with, or who stay with you, know what to expect. It takes about two minutes, and it never blocks a booking.</p>
       <div style="height:18px"></div>
       <button class="btn" id="setup-start">Start the Setup</button>
+      <div style="height:10px"></div>
+      <button class="btn ghost" id="setup-skip">Skip for now</button>
     </div>
   </div>
 </section>
@@ -379,11 +381,7 @@
   <div class="wrap">
     <div class="dots" id="setup-dots"></div>
     <h2 class="center" style="font-size:21px;margin:8px 0 20px" id="q-text">Question</h2>
-    <div class="stack">
-      <button class="choice" id="q-a"></button>
-      <button class="choice" id="q-mid">Somewhere in between<small>Honestly, a bit of both</small></button>
-      <button class="choice" id="q-b"></button>
-    </div>
+    <div class="stack" id="q-choices"></div>
   </div>
 </section>
 
@@ -397,7 +395,7 @@
       <div id="result-traits"></div>
       <div class="center" style="margin-top:10px">
         <div class="score" id="result-rating">0</div>
-        <p class="muted small" style="margin:4px 0 0">Overall platform rating from your Setup</p>
+        <p class="muted small" style="margin:4px 0 0">Suiter Style, out of 100: an average of the style blends above. It is a style rating, not a quality score.</p>
       </div>
     </div>
   </div>
@@ -726,35 +724,267 @@ const ROLES = [
 ];
 
 const QUESTIONS = {
-  guest: [
-    { ref: "g_comm_1", trait: "communication", text: "Your host sends a friendly hello before your trip.", a: "Love it. I write back right away.", b: "Nice, but I keep messages to a minimum." },
-    { ref: "g_comm_2", trait: "communication", text: "During a stay, you message your host...", a: "Whenever something comes up, big or small", b: "Only if something is actually wrong" },
-    { ref: "g_clean_1", trait: "cleanup", text: "Checkout morning. The place is...", a: "Tidy, like I was barely there", b: "Lived in. That is what the cleaning fee is for" },
-    { ref: "g_clean_2", trait: "cleanup", text: "Dishes you used during the stay...", a: "Washed and put away", b: "Rinsed and stacked in the sink" },
-    { ref: "g_flex_1", trait: "flexibility", text: "Check-in runs half an hour late.", a: "No stress, plans bend", b: "Frustrating, I planned around that time" },
-    { ref: "g_flex_2", trait: "flexibility", text: "The house rules are...", a: "Happy to follow them closely", b: "Guidelines. Common sense covers the rest" },
+  "guest": [
+    {
+      "ref": "g1",
+      "kind": "slider",
+      "trait": "communication",
+      "text": "Before a trip, how do you like to talk with your host?",
+      "left": "I message early and sort the details.",
+      "right": "I book it and show up."
+    },
+    {
+      "ref": "g2",
+      "kind": "slider",
+      "trait": "cleanup",
+      "text": "It is checkout morning. The home looks like...",
+      "left": "Nearly how I found it.",
+      "right": "Lived in. We had a great time."
+    },
+    {
+      "ref": "g3",
+      "kind": "slider",
+      "trait": "hospitality",
+      "text": "A host leaves you a handwritten welcome note. You...",
+      "left": "Love it. I write one back.",
+      "right": "Appreciate it quietly and settle in."
+    },
+    {
+      "ref": "g4",
+      "kind": "slider",
+      "trait": "flexibility",
+      "text": "Your flight moves by three hours. Your first thought?",
+      "left": "No stress, plans flex.",
+      "right": "I would rather the plan stayed the plan."
+    },
+    {
+      "ref": "g5",
+      "kind": "slider",
+      "trait": "consideration",
+      "text": "It is 10 pm at your stay. The evening is...",
+      "left": "Winding down, keeping it low key.",
+      "right": "Just getting started."
+    },
+    {
+      "ref": "g6",
+      "kind": "slider",
+      "trait": "house_rules",
+      "text": "The house rules are three pages long. You...",
+      "left": "Read them. Rules are rules.",
+      "right": "Skim the highlights."
+    },
+    {
+      "ref": "g7",
+      "kind": "slider",
+      "trait": "stay_style",
+      "text": "Your perfect stay day is mostly...",
+      "left": "Out seeing everything.",
+      "right": "Right here, enjoying the home."
+    },
+    {
+      "ref": "g8",
+      "kind": "choice",
+      "trait": null,
+      "text": "Pick the trip that sounds most like you.",
+      "options": [
+        {
+          "label": "A slow weekend in a quiet home",
+          "nudges": {
+            "consideration": 10,
+            "stay_style": -10
+          }
+        },
+        {
+          "label": "A big gathering with my favorite people",
+          "nudges": {
+            "consideration": -10
+          }
+        },
+        {
+          "label": "A base camp for daily adventures",
+          "nudges": {
+            "stay_style": 10
+          }
+        },
+        {
+          "label": "A treat: the nicest place we can find",
+          "nudges": {
+            "hospitality": 10
+          }
+        }
+      ]
+    }
   ],
-  host: [
-    { ref: "h_hosp_1", trait: "hospitality", text: "A guest books your place. First thought?", a: "How do I make their stay special?", b: "Good, the calendar is filling up" },
-    { ref: "h_hosp_2", trait: "hospitality", text: "A small welcome touch for guests...", a: "Always. It is part of the experience", b: "For longer stays, maybe" },
-    { ref: "h_comm_1", trait: "communication", text: "While guests are in house, you...", a: "Check in and stay available", b: "Leave them to it unless they reach out" },
-    { ref: "h_comm_2", trait: "communication", text: "Your guest messages are...", a: "Warm and personal", b: "Short and to the point" },
-    { ref: "h_flex_1", trait: "flexibility", text: "A guest asks for an early check-in.", a: "Make it work if I possibly can", b: "Times are times, they are in the listing" },
-    { ref: "h_flex_2", trait: "flexibility", text: "A guest breaks a glass.", a: "Part of hosting, forget it", b: "It goes on the damage claim" },
-  ],
+  "host": [
+    {
+      "ref": "h1",
+      "kind": "slider",
+      "trait": "communication",
+      "text": "A guest books your place. Before they arrive, you...",
+      "left": "Message them, learn their plans, help them get ready.",
+      "right": "Send the essentials and let them travel."
+    },
+    {
+      "ref": "h2",
+      "kind": "slider",
+      "trait": "hospitality",
+      "text": "Hosting, to you, is mostly...",
+      "left": "People. I love looking after guests.",
+      "right": "A business I run well."
+    },
+    {
+      "ref": "h3",
+      "kind": "slider",
+      "trait": "checkout_expectations",
+      "text": "At checkout, you ask guests to...",
+      "left": "Almost nothing. Lock up, we handle the rest.",
+      "right": "Pitch in: dishes, laundry started, trash out."
+    },
+    {
+      "ref": "h4",
+      "kind": "slider",
+      "trait": "flexibility",
+      "text": "A guest asks to check in two hours early. You...",
+      "left": "Say yes whenever I can make it work.",
+      "right": "Hold the booked time so the home is ready right."
+    },
+    {
+      "ref": "h5",
+      "kind": "slider",
+      "trait": "personal_touch",
+      "text": "Your welcome looks like...",
+      "left": "Something personal: a note, a local treat, a small surprise.",
+      "right": "A clean, ready home, exactly as listed."
+    },
+    {
+      "ref": "h6",
+      "kind": "slider",
+      "trait": "house_rules",
+      "text": "Your house rules are...",
+      "left": "Short. Trust goes a long way.",
+      "right": "Clear and complete, so nobody has to guess."
+    },
+    {
+      "ref": "h7",
+      "kind": "slider",
+      "trait": "local_guidance",
+      "text": "When a guest asks what to do nearby, you...",
+      "left": "Light up. You have a list of favorites ready.",
+      "right": "Point them to the guidebook and let them explore."
+    },
+    {
+      "ref": "h8",
+      "kind": "choice",
+      "trait": null,
+      "text": "Pick the booking that makes your day.",
+      "options": [
+        {
+          "label": "A guest who messages to say the stay made their trip",
+          "nudges": {
+            "hospitality": 10,
+            "communication": 10
+          }
+        },
+        {
+          "label": "A smooth, no-fuss booking that runs itself",
+          "nudges": {
+            "hospitality": -10
+          }
+        },
+        {
+          "label": "A repeat guest who books direct next time",
+          "nudges": {
+            "hospitality": -10
+          }
+        },
+        {
+          "label": "A long stay, booked and settled",
+          "nudges": {
+            "flexibility": 10
+          }
+        }
+      ]
+    }
+  ]
 };
 const TRAIT_META = {
-  guest: {
-    communication: ["Communicative", "Private"],
-    cleanup: ["Cleanup-focused", "Low-fuss"],
-    flexibility: ["Easygoing", "Precise"],
+  "guest": {
+    "communication": [
+      "Communication",
+      "Quick to reply, plans ahead",
+      "Books it, then goes quiet"
+    ],
+    "cleanup": [
+      "Cleanup",
+      "Tidy first",
+      "Tidies lightly"
+    ],
+    "hospitality": [
+      "Hospitality",
+      "Warm and appreciative",
+      "Private and independent"
+    ],
+    "flexibility": [
+      "Flexibility",
+      "Easygoing when plans shift",
+      "Likes the plan set and kept"
+    ],
+    "consideration": [
+      "Consideration",
+      "Quiet hours matter, keeps it considerate",
+      "Here to celebrate, brings the energy"
+    ],
+    "house_rules": [
+      "House Rules",
+      "Reads them and follows them",
+      "Skims them and wings it"
+    ],
+    "stay_style": [
+      "Stay Style",
+      "Out exploring most of the day",
+      "Settles in and enjoys the home"
+    ]
   },
-  host: {
-    hospitality: ["Guest-focused", "Host-focused"],
-    communication: ["Hands-on", "Hands-off"],
-    flexibility: ["Easygoing", "By-the-book"],
-  },
+  "host": {
+    "communication": [
+      "Communication",
+      "Chatty, quick to reply, checks in",
+      "Brief and businesslike"
+    ],
+    "hospitality": [
+      "Hospitality",
+      "Loves hosting people, it shows",
+      "Runs a tight, professional operation"
+    ],
+    "checkout_expectations": [
+      "Checkout Expectations",
+      "Light checkout: we handle the rest",
+      "Guests pitch in at checkout"
+    ],
+    "flexibility": [
+      "Flexibility",
+      "Easygoing, rolls with it",
+      "Firm on the plan as booked"
+    ],
+    "personal_touch": [
+      "Personal Touch",
+      "Thoughtful extras, personal welcome",
+      "Simple, standard, everything as listed"
+    ],
+    "house_rules": [
+      "House Rules",
+      "Relaxed, very few rules",
+      "Clear rules, kindly but firmly kept"
+    ],
+    "local_guidance": [
+      "Local Guidance",
+      "Shares tips, favorites, and local guidance",
+      "Hands over the keys and the space"
+    ]
+  }
 };
+const SETUP_STOPS_A = [85, 65, 50, 35, 15];
+const SETUP_STOP_LABELS = ["All the way", "Mostly", "Right in the middle", "Mostly", "All the way"];
 
 const state = {
   live: Boolean(DEPLOY.supabaseUrl && DEPLOY.supabaseAnonKey),
@@ -1613,8 +1843,14 @@ const FIXTURE_PROFILE_DETAILS = {
     ],
     certifications: [],
     trait_scores: [
-      { trait: "communication", role: "guest", pole_a: "Communicative", pole_b: "Private", pole_a_pct: 80, pole_b_pct: 20, source: "declared" },
-      { trait: "cleanup", role: "guest", pole_a: "Cleanup-focused", pole_b: "Low-fuss", pole_a_pct: 90, pole_b_pct: 10, source: "declared" },
+      { trait: "communication", role: "guest", pole_a: "Quick to reply, plans ahead", pole_b: "Books it, then goes quiet", pole_a_pct: 80, pole_b_pct: 20, source: "declared" },
+      { trait: "cleanup", role: "guest", pole_a: "Tidy first", pole_b: "Tidies lightly", pole_a_pct: 85, pole_b_pct: 15, source: "declared" },
+    ],
+    trait_display: [
+      { role: "guest", heading: "How Maya travels", intro_line: "Style, shared in their own words and in their reviews. This is about fit, not a pass or fail. Nothing here can block a booking.", taken: true, not_taken_line: null, overall_rating: 82, overall_caption: "An average of the style blends below. Higher means more hands-on and guest-forward (hosts) or care-forward (guests). It is not a quality score.", updated_note: null, traits: [
+        { trait: "communication", label: "Communication", pole_a: "Quick to reply, plans ahead", pole_b: "Books it, then goes quiet", profile_a_pct: 80, profile_b_pct: 20, declared_a_pct: 80, derived_a_pct: null, derived_count: 0 },
+        { trait: "cleanup", label: "Cleanup", pole_a: "Tidy first", pole_b: "Tidies lightly", profile_a_pct: 85, profile_b_pct: 15, declared_a_pct: 85, derived_a_pct: null, derived_count: 0 },
+      ] },
     ],
     overall_rating: { rating: 86, computed_at: "2026-12-03T15:00:00Z" },
     reviews: { overall: null, by_role: {}, count: 0 },
@@ -1630,7 +1866,12 @@ const FIXTURE_PROFILE_DETAILS = {
     links: [{ label: "Gulf Breeze cottage", url: "https://example.com/cottage" }],
     certifications: [],
     trait_scores: [
-      { trait: "hospitality", role: "host", pole_a: "Guest-focused", pole_b: "Host-focused", pole_a_pct: 88, pole_b_pct: 12, source: "declared" },
+      { trait: "hospitality", role: "host", pole_a: "Loves hosting people, it shows", pole_b: "Runs a tight, professional operation", pole_a_pct: 85, pole_b_pct: 15, source: "declared" },
+    ],
+    trait_display: [
+      { role: "host", heading: "How Daniel hosts", intro_line: "Style, shared in their own words and in their reviews. This is about fit, not a pass or fail. Nothing here can block a booking.", taken: true, not_taken_line: null, overall_rating: 85, overall_caption: "An average of the style blends below. Higher means more hands-on and guest-forward (hosts) or care-forward (guests). It is not a quality score.", updated_note: null, traits: [
+        { trait: "hospitality", label: "Hospitality", pole_a: "Loves hosting people, it shows", pole_b: "Runs a tight, professional operation", profile_a_pct: 85, profile_b_pct: 15, declared_a_pct: 85, derived_a_pct: null, derived_count: 0 },
+      ] },
     ],
     overall_rating: { rating: 94, computed_at: "2026-12-02T15:00:00Z" },
     reviews: { overall: null, by_role: {}, count: 0 },
@@ -1778,10 +2019,39 @@ function personaBadge(isPersona) {
   return isPersona ? ' <span class="aibadge">&#10024; AI Guide</span>' : "";
 }
 function traitBar(t) {
-  const meta = (TRAIT_META[t.role] || {})[t.trait] || [t.trait, ""];
+  const meta = (TRAIT_META[t.role] || {})[t.trait] || [t.trait, t.trait, ""];
   const a = t.pole_a_pct, b = t.pole_b_pct;
-  return '<div class="trait"><div class="lbl"><span>' + esc(meta[0]) + " " + a + '%</span><span>' + esc(meta[1]) + " " + b + '%</span></div>' +
+  const la = t.pole_a || meta[1], lb = t.pole_b || meta[2];
+  return '<div class="trait"><div class="lbl"><span>' + esc(la) + " " + a + '%</span><span>' + esc(lb) + " " + b + '%</span></div>' +
     '<div class="bar"><i style="width:' + a + '%"></i><i class="b" style="width:' + b + '%"></i></div></div>';
+}
+function lowerFirst(x) { return x ? x.charAt(0).toLowerCase() + x.slice(1) : x; }
+function renderTraitDisplay(sections) {
+  return (sections || []).map((sec) => {
+    let h = '<h4 style="margin:14px 0 4px">' + esc(sec.heading) + "</h4>";
+    h += '<p class="muted small" style="margin:0 0 8px">' + esc(sec.intro_line) + "</p>";
+    if (!sec.taken) {
+      return h + '<p class="muted small" style="margin:0">' + esc(sec.not_taken_line || "") + "</p>";
+    }
+    if (sec.overall_rating !== null && sec.overall_rating !== undefined) {
+      h += '<p style="margin:0 0 2px"><b>Suiter Style: ' + sec.overall_rating + ' out of 100</b></p><p class="muted small" style="margin:0 0 8px">' + esc(sec.overall_caption) + "</p>";
+    }
+    if (sec.updated_note) h += '<p class="muted small" style="margin:0 0 8px">' + esc(sec.updated_note) + "</p>";
+    h += sec.traits.map((t) => {
+      let card = '<div class="trait"><div class="lbl"><span>' + esc(t.label) + ": " + t.profile_a_pct + "% " + esc(t.pole_a) + '</span><span>' + t.profile_b_pct + "% " + esc(t.pole_b) + "</span></div>" +
+        '<div class="bar"><i style="width:' + t.profile_a_pct + '%"></i><i class="b" style="width:' + t.profile_b_pct + '%"></i></div>';
+      if (t.declared_a_pct !== null && t.declared_a_pct !== undefined) {
+        card += '<p class="muted small" style="margin:4px 0 0">Says: ' + t.declared_a_pct + "% " + esc(lowerFirst(t.pole_a)) + "</p>";
+      }
+      if (t.derived_a_pct !== null && t.derived_a_pct !== undefined) {
+        card += '<p class="muted small" style="margin:2px 0 0">Reviews say: ' + t.derived_a_pct + "% " + esc(lowerFirst(t.pole_a)) + ", from " + t.derived_count + " stays</p>";
+      } else if (t.declared_a_pct !== null && t.declared_a_pct !== undefined) {
+        card += '<p class="muted small" style="margin:2px 0 0">No reviews yet. This is their own description.</p>';
+      }
+      return card + "</div>";
+    }).join("");
+    return h;
+  }).join("");
 }
 function fillHub() {
   const me = state.me;
@@ -1798,10 +2068,19 @@ function fillHub() {
     : "";
   const hasSetupRole = me.roles.some((r) => r.role === "guest" || r.role === "host");
   const items = [];
+  const promptDue = me.setup_prompt_due && (me.setup_prompt_due.guest || me.setup_prompt_due.host);
+  if (promptDue && !state.setupPromptRecorded) {
+    state.setupPromptRecorded = true;
+    items.push({ key: "setup", glyph: "&#129514;", title: "Share your style", blurb: "You skipped the Setup. Two minutes, and the right people know what to expect." });
+    if (state.live) {
+      const prole = me.setup_prompt_due.guest ? "guest" : "host";
+      fn("/api/setup/prompt-shown", { method: "POST", body: JSON.stringify({ role: prole }) }).catch(() => {});
+    }
+  }
   items.push({ key: "feeds", glyph: "&#10024;", title: "Feeds home", blurb: "Your Vibes and timeline" });
   items.push({ key: "content", glyph: "&#128221;", title: "Content", blurb: "Your posts, drafts, and schedule" });
   items.push({ key: "family", glyph: "&#128106;", title: "Feeds Family", blurb: "Your people, and the bells you set" });
-  if (hasSetupRole) items.push({ key: "setup", glyph: "&#129514;", title: "Suiter Standard Setup", blurb: me.trait_scores.length ? "Your style is on your profile" : "Six quick questions, one minute" });
+  if (hasSetupRole) items.push({ key: "setup", glyph: "&#129514;", title: "Suiter Standard Setup", blurb: me.trait_scores.length ? "Your style is on your profile" : "Eight quick questions, about two minutes" });
   items.push({ key: "verify", glyph: "&#128737;", title: "Verification", blurb: "Your trust score and what is next" });
   items.push({ key: "achievements", glyph: "&#127942;", title: "Achievements", blurb: me.achievements.length ? me.achievements.length + " earned" : "None yet, your first stay earns one" });
   items.push({ key: "certificates", glyph: "&#128220;", title: "Certificates", blurb: me.certifications.length ? me.certifications.length + " on file" : "Training and certification records" });
@@ -2106,7 +2385,7 @@ function fixtureProfileDetail(accountId) {
     profile: { ...prof, links: d.links },
     roles: accountId === "fx-h1" ? [{ role: "host", grant_status: "active" }] : [{ role: "guest", grant_status: "active" }],
     achievements: d.achievements, certifications: d.certifications,
-    trait_scores: d.trait_scores, overall_rating: d.overall_rating,
+    trait_scores: d.trait_scores, trait_display: d.trait_display || [], overall_rating: d.overall_rating,
     reviews: d.reviews, listings: d.listings, posts: d.posts,
   };
 }
@@ -2250,9 +2529,11 @@ function renderProfileSections() {
     ).join(" ") + "</div>";
   }
   if (d.overall_rating) {
-    about += '<div class="center"><div class="score">' + d.overall_rating.rating + '</div><p class="muted small" style="margin:2px 0 10px">Overall platform rating</p></div>';
+    about += '<div class="center"><div class="score">' + d.overall_rating.rating + '</div><p class="muted small" style="margin:2px 0 10px">Suiter Style: a style rating, not a quality score</p></div>';
   }
-  if ((d.trait_scores || []).length) {
+  if ((d.trait_display || []).length) {
+    about += renderTraitDisplay(d.trait_display);
+  } else if ((d.trait_scores || []).length) {
     about += d.trait_scores.map((t) => traitBar({ ...t, role: t.role })).join("");
   }
   const certs = d.certifications || [];
@@ -4178,8 +4459,20 @@ function renderQuestion() {
     "<i class='" + (i < s.idx ? "done" : i === s.idx ? "on" : "") + "'></i>"
   ).join("");
   $("q-text").textContent = q.text;
-  $("q-a").innerHTML = esc(q.a) + "<small>That is me</small>";
-  $("q-b").innerHTML = esc(q.b) + "<small>Closer to me</small>";
+  const box = $("q-choices");
+  if (q.kind === "choice") {
+    box.innerHTML = q.options.map((o, i) =>
+      '<button class="choice" data-answer="' + i + '">' + esc(o.label) + "</button>"
+    ).join("");
+  } else {
+    box.innerHTML = SETUP_STOPS_A.map((_, i) => {
+      const stmt = i === 0 ? q.left : i === SETUP_STOPS_A.length - 1 ? q.right : "";
+      return '<button class="choice" data-answer="' + i + '">' + (stmt ? esc(stmt) + "<small>" + SETUP_STOP_LABELS[i] + "</small>" : SETUP_STOP_LABELS[i]) + "</button>";
+    }).join("");
+  }
+  box.querySelectorAll("[data-answer]").forEach((el) => {
+    el.addEventListener("click", () => answerSetup(parseInt(el.getAttribute("data-answer"), 10)));
+  });
 }
 function answerSetup(value) {
   const s = state.setup;
@@ -4205,19 +4498,39 @@ async function finishSetup() {
       return;
     } catch (e) { toast(e.message); }
   }
-  // Fixture mode computes the same blends locally.
-  const byTrait = {};
-  qs.forEach((q) => { (byTrait[q.trait] = byTrait[q.trait] || []).push(s.answers[q.ref]); });
-  traits = Object.keys(byTrait).map((trait) => {
-    const vals = byTrait[trait];
-    const poleB = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+  // Fixture mode computes the same blends locally: slider stops,
+  // then the choice nudges, clamped between 5 and 95.
+  const sideA = {};
+  qs.forEach((q) => {
+    if (q.kind === "slider") sideA[q.trait] = SETUP_STOPS_A[s.answers[q.ref]];
+  });
+  qs.forEach((q) => {
+    if (q.kind !== "choice") return;
+    const opt = q.options[s.answers[q.ref]];
+    Object.entries(opt.nudges).forEach(([trait, d]) => {
+      if (sideA[trait] !== undefined) sideA[trait] = Math.max(5, Math.min(95, sideA[trait] + d));
+    });
+  });
+  traits = Object.keys(TRAIT_META[s.role]).map((trait) => {
     const meta = TRAIT_META[s.role][trait];
-    return { trait, role: s.role, pole_a: meta[0], pole_b: meta[1], pole_a_pct: 100 - poleB, pole_b_pct: poleB, source: "declared" };
+    const a = sideA[trait] !== undefined ? sideA[trait] : 50;
+    return { trait, role: s.role, pole_a: meta[1], pole_b: meta[2], pole_a_pct: a, pole_b_pct: 100 - a, source: "declared" };
   });
   const rating = Math.round(traits.reduce((a, t) => a + t.pole_a_pct, 0) / traits.length);
   state.me.trait_scores = traits;
   state.me.overall_rating = { rating, computed_at: new Date().toISOString() };
   renderResult(s.role, traits, rating);
+}
+async function skipSetup() {
+  const role = state.setup ? state.setup.role : "guest";
+  if (state.live) {
+    try {
+      await fn("/api/setup/skip", { method: "POST", body: JSON.stringify({ role }) });
+      state.me = await fn("/api/me");
+    } catch (e) { toast(e.message); return; }
+  }
+  toast("Skipped for now. Your profile will say you have not shared your style yet.");
+  show("scr-home");
 }
 function renderResult(role, traits, rating) {
   $("result-traits").innerHTML = traits.map((t) => traitBar({ ...t, role })).join("");
@@ -4334,9 +4647,7 @@ document.querySelectorAll("#content-tabs [data-ctab]").forEach((el) => {
   el.addEventListener("click", () => { state.contentTab = el.getAttribute("data-ctab"); renderContent(); });
 });
 $("setup-start").addEventListener("click", () => { renderQuestion(); show("scr-setup-q"); });
-$("q-a").addEventListener("click", () => answerSetup(10));
-$("q-mid").addEventListener("click", () => answerSetup(50));
-$("q-b").addEventListener("click", () => answerSetup(90));
+$("setup-skip").addEventListener("click", () => { skipSetup(); });
 $("home-avatar").addEventListener("click", () => { if (state.me) toggleSideTab(); });
 $("home-search").addEventListener("input", (e) => {
   const q = e.target.value.trim().toLowerCase();

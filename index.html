@@ -294,6 +294,7 @@
     </div>
     <h1 class="center" style="font-size:26px;margin:10px 0 6px">Welcome to Suiter Stays</h1>
     <p class="center muted" style="margin:0 0 22px">One quick question before anything else.<br>Who are you joining as?</p>
+    <p class="center" id="role-finish-note" style="display:none;margin:0 0 16px"></p>
     <div class="stack" id="role-list"></div>
     <p class="center small muted" style="margin-top:20px">Already have an account? <a href="#" id="goto-login">Log in</a></p>
     <p class="center small muted" id="mode-note" style="margin-top:6px"></p>
@@ -714,7 +715,7 @@
    Fixture mode: with no deploy config, the shell runs on built-in
    fixture data shaped exactly like the function responses, so the
    whole flow can be reviewed offline. */
-const DEPLOY = { supabaseUrl: "https://fafowzslfscgtahqokpu.supabase.co", supabaseAnonKey: "sb_publishable_PNEFTDNzwf0b5Waecour_w_GMhFV12t" };
+const DEPLOY = { supabaseUrl: "https://cepslyfnpoahulkqprqo.supabase.co", supabaseAnonKey: "sb_publishable_p5g2nOGkA2IAKr14JfY9IQ_OYY9-A7j" };
 
 const ROLES = [
   { key: "guest", glyph: "&#127968;", title: "Guest", blurb: "Book stays and experiences" },
@@ -1953,13 +1954,75 @@ function renderRoles() {
     '<button class="rolecard" data-role="' + r.key + '"><span class="glyph">' + r.glyph + '</span><span><b>' + r.title + '</b><span>' + r.blurb + "</span></span></button>"
   ).join("");
   document.querySelectorAll("[data-role]").forEach((el) => {
-    el.addEventListener("click", () => {
+    el.addEventListener("click", async () => {
       state.role = el.getAttribute("data-role");
+      clearAuthForms();
+      if (state.completingSetup) { await finishSetupWithRole(state.role); return; }
       $("signup-title").textContent = "Create your " + state.role + " account";
       show("scr-signup");
     });
   });
   $("mode-note").textContent = state.live ? "" : "Preview mode: explore the whole flow with sample data.";
+}
+
+/* Pending-setup stash (bootstrap recovery, 2026-12-08): signup
+   with email confirmation returns no session, so the bootstrap
+   cannot run until the first login. The picked role and name are
+   stashed at signup; doLogin completes the bootstrap from the
+   stash when the email matches, and clears it once the account
+   exists. */
+function clearAuthForms() {
+  ["su-name", "su-email", "su-pass", "li-email", "li-pass"].forEach((id) => {
+    const el = $(id);
+    if (el) el.value = "";
+  });
+}
+function stashPendingSetup(name, email) {
+  try {
+    localStorage.setItem("suiter_pending_setup", JSON.stringify({ role: state.role, display_name: name, email: email }));
+  } catch (e) { /* storage unavailable: the finish-setup mode covers it */ }
+}
+function readPendingSetup() {
+  try {
+    const raw = localStorage.getItem("suiter_pending_setup");
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+function clearPendingSetup() {
+  try { localStorage.removeItem("suiter_pending_setup"); } catch (e) { /* nothing to clear */ }
+}
+async function recoverBootstrap(email) {
+  const stash = readPendingSetup();
+  if (stash && stash.role && stash.email && String(stash.email).toLowerCase() === String(email).toLowerCase()) {
+    await fn("/api/bootstrap", { method: "POST", body: JSON.stringify({ role: stash.role, display_name: stash.display_name || String(email).split("@")[0], created_via_surface: "feeds" }) });
+    clearPendingSetup();
+    state.me = await fn("/api/me");
+    return true;
+  }
+  /* No usable stash (a different browser, or storage was
+     cleared): the auth account exists, so ask the account-type
+     question again in finish-setup mode. Picking a role
+     completes the bootstrap with that role. */
+  state.completingSetup = true;
+  state.pendingName = (state.authUser && state.authUser.user_metadata && state.authUser.user_metadata.display_name) || String(email).split("@")[0];
+  const note = $("role-finish-note");
+  if (note) {
+    note.textContent = "Your account exists. One last step: confirm how you will use SuiterStays and we will finish setting up your account.";
+    note.style.display = "block";
+  }
+  show("scr-role");
+  return false;
+}
+async function finishSetupWithRole(role) {
+  try {
+    await fn("/api/bootstrap", { method: "POST", body: JSON.stringify({ role: role, display_name: state.pendingName || "", created_via_surface: "feeds" }) });
+    clearPendingSetup();
+    state.completingSetup = false;
+    const note = $("role-finish-note");
+    if (note) note.style.display = "none";
+    state.me = await fn("/api/me");
+    loadHome();
+  } catch (e) { toast(e.message); }
 }
 
 /* Signup and login */
@@ -1979,9 +2042,11 @@ async function doSignup() {
   }
   try {
     const s = await authPost("/signup", { email, password: pass, data: { display_name: name } });
+    stashPendingSetup(name, email);
     state.token = s.access_token;
     if (!state.token) { toast("Check your inbox to confirm your email, then log in."); show("scr-login"); return; }
     await fn("/api/bootstrap", { method: "POST", body: JSON.stringify({ role: state.role, display_name: name, created_via_surface: "feeds" }) });
+    clearPendingSetup();
     state.me = await fn("/api/me");
     loadHome();
   } catch (e) { toast(e.message); }
@@ -1999,7 +2064,14 @@ async function doLogin() {
   try {
     const s = await authPost("/token?grant_type=password", { email, password: pass });
     state.token = s.access_token;
-    state.me = await fn("/api/me");
+    state.authUser = s.user || null;
+    try {
+      state.me = await fn("/api/me");
+    } catch (e) {
+      if (!String(e.message).includes("account_not_bootstrapped")) throw e;
+      const recovered = await recoverBootstrap(email);
+      if (!recovered) return;
+    }
     loadHome();
   } catch (e) { toast(e.message); }
 }

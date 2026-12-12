@@ -437,6 +437,33 @@
       <div class="searchbar"><input id="home-search" type="search" placeholder="Search people, places, and Vibes" aria-label="Search"></div>
     </div>
     <div class="viberow" id="vibe-row" aria-label="Vibes"></div>
+    <!-- Timeline quick composer (full polish pass): the ruled
+         design puts a Facebook-style quick composer on the home
+         timeline itself, with the Studio button inside it. It
+         posts through the same /api/posts path as the
+         Content-section composer, which keeps working as before. -->
+    <div class="card" id="tc-card" style="margin-bottom:14px">
+      <div class="posthead"><span class="pavatar" id="tc-avatar">S</span>
+      <span style="flex:1"><b style="font-size:15px">Share something</b><span class="sub">Post to your timeline</span></span></div>
+      <textarea class="f" id="tc-body" rows="3" maxlength="2000" placeholder="Share it the Suiter way: prepared, precise, calm." aria-label="Write a post"></textarea>
+      <label class="f" for="tc-attach-url">Photo or video link (optional)</label>
+      <div style="display:flex;gap:8px">
+        <input class="f" id="tc-attach-url" placeholder="https://...">
+        <select class="f" id="tc-attach-kind" style="width:110px;flex:0 0 auto" aria-label="Attachment kind">
+          <option value="image">Photo</option>
+          <option value="video">Video</option>
+        </select>
+      </div>
+      <input class="f" id="tc-attach-alt" maxlength="200" placeholder="Caption (optional)" style="margin-top:8px">
+      <label class="f">Vibe tags</label>
+      <div class="vibepick" id="tc-vibes"></div>
+      <p class="small muted" style="margin:2px 0 0">Tags are optional. Up to three Vibes per post; there are no hashtags.</p>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn" id="tc-post" style="flex:1">Post</button>
+        <a class="btn secondary" id="tc-studio" href="https://studio.suiterstays.com" target="_blank" rel="noopener" style="flex:1">Build it in Studio</a>
+      </div>
+      <p class="small muted" style="margin:6px 0 0">Studio is the full creator workspace for multi-photo and video posts. Your words and tags travel with you.</p>
+    </div>
     <div id="timeline"></div>
     <p class="center small muted" id="feed-note" style="margin:6px 0 18px"></p>
   </div>
@@ -1073,7 +1100,11 @@ const FIXTURE_ME = {
   trait_scores: [],
   overall_rating: null,
   certifications: [],
-  reviews: { overall: null, by_role: {}, count: 0 },
+  reviews: { overall: 5, by_role: { guest: { rating: 5, count: 1 }, host: { rating: 5, count: 1 } }, count: 2 },
+  review_items: [
+    { id: "fx-r1", author: { account_id: "fx-host", display_name: "Harbor Host" }, role_context: "as_guest", rating: 5, body: "A calm, careful guest. The home was left exactly as found.", taps_summary: ["Quick and clear", "Close to how they found it"], published_at: "2026-12-01T15:00:00Z", created_at: "2026-12-01T14:00:00Z" },
+    { id: "fx-r2", author: { account_id: "fx-guest", display_name: "Casey Rivers" }, role_context: "as_host", rating: 5, body: "Hosting felt personal from the first message.", taps_summary: ["Quick and helpful", "Personal and welcoming"], published_at: "2026-11-28T15:00:00Z", created_at: "2026-11-28T14:00:00Z" },
+  ],
   achievements: [],
   listings: [],
 };
@@ -2061,10 +2092,86 @@ function readPendingSetup() {
 function clearPendingSetup() {
   try { localStorage.removeItem("suiter_pending_setup"); } catch (e) { /* nothing to clear */ }
 }
+/* Session persistence (full polish pass): the shape Hosts has
+   carried since its polish pass. The session survives a reload
+   or a full navigation and is cleared on logout. The email
+   rides along so an unbootstrapped account can still run the
+   bootstrap recovery on a restored session. */
+const FEEDS_SESSION_KEY = "suiter_feeds_session";
+function saveFeedsSession(session, email) {
+  if (!state.live || !session || !session.access_token) return;
+  try {
+    localStorage.setItem(FEEDS_SESSION_KEY, JSON.stringify({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token || null,
+      email: email || null,
+    }));
+  } catch (e) { /* storage unavailable: the in-memory session still works */ }
+}
+function savedFeedsSession() {
+  try {
+    const raw = localStorage.getItem(FEEDS_SESSION_KEY);
+    const saved = raw ? JSON.parse(raw) : null;
+    return saved && saved.access_token ? saved : null;
+  } catch (e) { return null; }
+}
+function clearFeedsSession() {
+  try { localStorage.removeItem(FEEDS_SESSION_KEY); } catch (e) { /* nothing to clear */ }
+}
+async function restoreFeedsSession() {
+  if (!state.live) return false;
+  const saved = savedFeedsSession();
+  if (!saved) return false;
+  state.token = saved.access_token;
+  try {
+    state.me = await fn("/api/me");
+    loadHome();
+    return true;
+  } catch (e) {
+    if (String(e.message).includes("account_not_bootstrapped") && saved.email) {
+      /* The token is good; the account simply has not finished
+         setup. Run the same recovery a fresh login runs. When it
+         lands on finish-setup, the saved session stays: setup
+         completes under this same token. */
+      const recovered = await recoverBootstrap(saved.email);
+      if (recovered) { loadHome(); return true; }
+      return false;
+    }
+    if (saved.refresh_token) {
+      try {
+        const refreshed = await authPost("/token?grant_type=refresh_token", { refresh_token: saved.refresh_token });
+        saveFeedsSession(refreshed, saved.email);
+        state.token = refreshed.access_token;
+        state.me = await fn("/api/me");
+        loadHome();
+        return true;
+      } catch (refreshError) { /* fall through to a clean signed-out state */ }
+    }
+  }
+  state.token = null;
+  state.me = null;
+  clearFeedsSession();
+  return false;
+}
 async function recoverBootstrap(email) {
   const stash = readPendingSetup();
   if (stash && stash.role && stash.email && String(stash.email).toLowerCase() === String(email).toLowerCase()) {
     await fn("/api/bootstrap", { method: "POST", body: JSON.stringify({ role: stash.role, display_name: stash.display_name || String(email).split("@")[0], created_via_surface: "feeds" }) });
+    clearPendingSetup();
+    state.me = await fn("/api/me");
+    return true;
+  }
+  /* The stash lives in one browser's localStorage, so it is
+     gone whenever the first login happens anywhere else (the
+     2026-12-12 faux run hit exactly this: a real in-browser
+     signup, confirmed by email, still landed on finish-setup).
+     Signup also records the picked role in the auth user's
+     metadata, which travels with the account; bootstrap from
+     it the same way. Accounts with neither (dashboard-created)
+     still get the finish-setup step below. */
+  const meta = (state.authUser && state.authUser.user_metadata) || {};
+  if (meta.suiter_role && ROLES.some((r) => r.key === meta.suiter_role)) {
+    await fn("/api/bootstrap", { method: "POST", body: JSON.stringify({ role: meta.suiter_role, display_name: meta.display_name || String(email).split("@")[0], created_via_surface: "feeds" }) });
     clearPendingSetup();
     state.me = await fn("/api/me");
     return true;
@@ -2126,9 +2233,10 @@ async function doSignup() {
     return;
   }
   try {
-    const s = await authPost("/signup", { email, password: pass, data: { display_name: name } });
+    const s = await authPost("/signup", { email, password: pass, data: { display_name: name, suiter_role: state.role } });
     stashPendingSetup(name, email);
     state.token = s.access_token;
+    if (state.token) saveFeedsSession(s, email);
     if (!state.token) { toast("Check your inbox to confirm your email, then log in."); show("scr-login"); return; }
     await fn("/api/bootstrap", { method: "POST", body: JSON.stringify({ role: state.role, display_name: name, created_via_surface: "feeds" }) });
     clearPendingSetup();
@@ -2150,6 +2258,7 @@ async function doLogin() {
     const s = await authPost("/token?grant_type=password", { email, password: pass });
     state.token = s.access_token;
     state.authUser = s.user || null;
+    saveFeedsSession(s, email);
     try {
       state.me = await fn("/api/me");
     } catch (e) {
@@ -2274,6 +2383,30 @@ function toggleSideTab() {
   if (sideTabOpen()) { closeSideTab(); return; }
   enterHub();
 }
+/* Individual published reviews (full polish pass): the
+   function's review_items ride both the /api/me payload and the
+   profile payload, so the Reviews page and the profile section
+   render the actual reviews behind the aggregate. Unpublished
+   reviews are never in the payload (the blind rule lives in the
+   function), so nothing here can leak one. */
+function reviewsHeaderHtml(rev) {
+  if (!rev || !rev.count) return "";
+  const byRole = Object.entries(rev.by_role || {}).map(([role, r]) =>
+    '<div class="checkrow"><span style="flex:1">As ' + esc(role) + '</span><span class="pill passed">&#11088; ' + esc(r.rating) + " · " + esc(r.count) + "</span></div>"
+  ).join("");
+  return '<p style="margin:0 0 6px"><b>&#11088; ' + esc(rev.overall) + '</b> <span class="muted small">across ' + esc(rev.count) + " reviews, every role counted together</span></p>" + byRole;
+}
+function reviewItemsHtml(items) {
+  return (items || []).map((r) => {
+    const when = r.published_at || r.created_at;
+    return '<div class="checkrow"><span style="flex:1"><b>' + esc((r.author && r.author.display_name) || "A Suiter member") + '</b> <span class="pill passed">&#11088; ' + esc(r.rating) + "</span>" +
+      (r.role_context ? '<span class="muted small"> · reviewed ' + esc(r.role_context === "as_guest" ? "as guest" : r.role_context === "as_host" ? "as host" : "as cleaner") + "</span>" : "") +
+      (when ? '<br><span class="muted small">' + esc(String(when).slice(0, 10)) + "</span>" : "") +
+      (r.body ? '<br><span class="small">' + esc(r.body) + "</span>" : "") +
+      ((r.taps_summary || []).length ? '<br><span class="muted small">' + r.taps_summary.map(esc).join(" · ") + "</span>" : "") +
+      "</span></div>";
+  }).join("");
+}
 function openMenu(key) {
   closeSideTab();
   const me = state.me;
@@ -2298,8 +2431,9 @@ function openMenu(key) {
       ? me.certifications.map((c) => '<div class="checkrow"><span style="flex:1"><b>' + esc(c.name) + "</b><br><span class='muted small'>" + esc(c.issuer || "") + '</span></span><span class="pill ' + esc(c.verification_status) + '">' + esc(c.verification_status) + "</span></div>").join("")
       : '<div class="empty">No certificates yet.<br>Cleaners add certifications here, and verified ones show a verified badge on your profile.</div>';
   } else if (key === "reviews") {
-    body = me.reviews.count
-      ? ""
+    const items = me.review_items || [];
+    body = items.length
+      ? reviewsHeaderHtml(me.reviews) + reviewItemsHtml(items)
       : '<div class="empty">No reviews yet.<br>After a completed stay or clean, both sides review each other and the reviews land here, on every profile you hold.</div>';
   } else if (key === "listings") {
     body = me.listings.length
@@ -2706,7 +2840,7 @@ function renderProfileSections() {
     const byRole = Object.entries(rev.by_role || {}).map(([role, r]) =>
       '<div class="checkrow"><span style="flex:1">As ' + esc(role) + '</span><span class="pill passed">&#11088; ' + esc(r.rating) + " · " + esc(r.count) + "</span></div>"
     ).join("");
-    about += '<p style="margin:0 0 6px"><b>&#11088; ' + esc(rev.overall) + "</b> <span class=\"muted small\">across " + esc(rev.count) + " reviews, every role counted together</span></p>" + byRole;
+    about += '<p style="margin:0 0 6px"><b>&#11088; ' + esc(rev.overall) + "</b> <span class=\"muted small\">across " + esc(rev.count) + " reviews, every role counted together</span></p>" + byRole + reviewItemsHtml(d.review_items);
   } else {
     about += '<p class="muted small" style="margin:0">No reviews yet. After a completed stay or clean, both sides review each other, and the record lands here, on every profile this person holds.</p>';
   }
@@ -2998,12 +3132,28 @@ async function deleteTasteService(id) {
     renderProfile();
   } catch (e) { toast(e.message); }
 }
+/* The Taste inbox (full polish pass): the rows render from a
+   local copy of the server list, and every action paints the
+   relationship the server returned BEFORE the list re-fetch
+   converges, so a status pill or an Approve button can never
+   sit stale after the tap that changed it. Once your side has
+   approved, the Approve button is replaced by the waiting
+   state; it never offers the same approval twice. */
+let tasteInboxRels = [];
+let tasteInboxTaste = null;
 async function loadTasteInbox(taste) {
   const box = $("taste-inbox");
   if (!box) return;
-  let rels = [];
-  try { rels = (await fn("/api/tastes/relationships?as=taste")).relationships || []; }
+  tasteInboxTaste = taste;
+  try { tasteInboxRels = (await fn("/api/tastes/relationships?as=taste")).relationships || []; }
   catch (e) { box.innerHTML = '<p class="muted small">Requests could not load here. They are waiting in the Hosts and Feeds inboxes either way.</p>'; return; }
+  renderTasteInbox();
+}
+function renderTasteInbox() {
+  const box = $("taste-inbox");
+  if (!box) return;
+  const taste = tasteInboxTaste || {};
+  const rels = tasteInboxRels;
   if (!rels.length) { box.innerHTML = '<div class="empty">No requests yet.<br>When a host sends your Taste a work request, it lands here.</div>'; return; }
   const tmoney = (c) => "$" + (Number(c) / 100).toFixed(2).replace(/\.00$/, "");
   box.innerHTML = rels.map((r) => {
@@ -3017,9 +3167,14 @@ async function loadTasteInbox(taste) {
         '<button class="btn ghost" data-tact="decline" data-rel="' + r.id + '">Decline</button>';
     }
     if (r.status === "bid" || r.status === "negotiating") {
-      actions = '<button class="btn" data-tact="approve" data-rel="' + r.id + '">Approve the bid</button> ' +
-        '<button class="btn ghost" data-tact="decline" data-rel="' + r.id + '">Decline</button>' +
-        (r.status === "bid" ? '<label class="f" for="tb-amt-' + r.id + '">Or counter, in dollars</label><input class="f" id="tb-amt-' + r.id + '" type="number" min="0" step="1"><div style="height:8px"></div><button class="btn secondary" data-tact="negotiate" data-rel="' + r.id + '">Send counter</button>' : "");
+      if (r.taste_approved_at) {
+        actions = '<p class="muted small" style="margin:6px 0 0">You approved this bid. Waiting on the host.</p>' +
+          '<button class="btn ghost" data-tact="decline" data-rel="' + r.id + '">Decline</button>';
+      } else {
+        actions = '<button class="btn" data-tact="approve" data-rel="' + r.id + '">Approve the bid</button> ' +
+          '<button class="btn ghost" data-tact="decline" data-rel="' + r.id + '">Decline</button>' +
+          (r.status === "bid" ? '<label class="f" for="tb-amt-' + r.id + '">Or counter, in dollars</label><input class="f" id="tb-amt-' + r.id + '" type="number" min="0" step="1"><div style="height:8px"></div><button class="btn secondary" data-tact="negotiate" data-rel="' + r.id + '">Send counter</button>' : "");
+      }
     }
     if (r.status === "approved") actions = '<button class="btn ghost" data-tact="end" data-rel="' + r.id + '">End this pairing</button>';
     return '<div class="checkrow"><span style="flex:1"><b>' + esc(r.listing_title || "A listing") + '</b> with ' + esc(r.host_name || "the host") +
@@ -3030,21 +3185,27 @@ async function loadTasteInbox(taste) {
     const relId = el.getAttribute("data-rel");
     const act = el.getAttribute("data-tact");
     try {
+      let res = null;
       if (act === "bid") {
         const amt = Number(($("tb-amt-" + relId) || {}).value);
         const svcIds = Array.from(box.querySelectorAll('.tb-svc[data-rel="' + relId + '"]:checked')).map((c) => c.value);
-        await fn("/api/tastes/relationships/" + relId + "/bid", { method: "POST", body: JSON.stringify({ amount_cents: amt > 0 ? Math.round(amt * 100) : undefined, service_ids: svcIds }) });
+        res = await fn("/api/tastes/relationships/" + relId + "/bid", { method: "POST", body: JSON.stringify({ amount_cents: amt > 0 ? Math.round(amt * 100) : undefined, service_ids: svcIds }) });
         toast("Bid sent.");
       } else if (act === "negotiate") {
         const amt = Number(($("tb-amt-" + relId) || {}).value);
         if (!(amt > 0)) { toast("Put a counter price in first."); return; }
-        await fn("/api/tastes/relationships/" + relId + "/negotiate", { method: "POST", body: JSON.stringify({ amount_cents: Math.round(amt * 100) }) });
+        res = await fn("/api/tastes/relationships/" + relId + "/negotiate", { method: "POST", body: JSON.stringify({ amount_cents: Math.round(amt * 100) }) });
         toast("Counter sent.");
       } else {
-        await fn("/api/tastes/relationships/" + relId + "/" + act, { method: "POST", body: JSON.stringify({}) });
+        res = await fn("/api/tastes/relationships/" + relId + "/" + act, { method: "POST", body: JSON.stringify({}) });
         toast(act === "approve" ? "Approved on your side." : act === "end" ? "Pairing ended." : "Declined.");
       }
-      loadTasteInbox(taste);
+      if (res && res.relationship) {
+        const ix = tasteInboxRels.findIndex((x) => x.id === res.relationship.id);
+        if (ix >= 0) tasteInboxRels[ix] = res.relationship;
+        renderTasteInbox();
+      }
+      loadTasteInbox(tasteInboxTaste);
     } catch (e) { toast(e.message); }
   }));
 }
@@ -3154,6 +3315,23 @@ function vibeTitleForSlug(slug) {
   const v = vibeCatalog().find((x) => x.slug === slug);
   return v ? v.title : slug;
 }
+/* Taste pairing notifications (full polish pass): the pairing's
+   current status, carried on the notification by the function,
+   decides the verb, so a work request reads as a work request
+   and a lock reads as a lock, never as a generic "posted". */
+function tasteNotifText(n) {
+  const rel = n.relationship || {};
+  const where = rel.listing_title ? " for " + rel.listing_title : "";
+  switch (rel.status) {
+    case "requested": return "sent you a work request" + where;
+    case "bid": return "sent a bid" + where;
+    case "negotiating": return "sent a counter" + where;
+    case "approved": return "locked in your pairing" + where;
+    case "declined": return "declined the pairing" + where;
+    case "ended": return "ended the pairing" + where;
+    default: return "updated your Taste pairing" + where;
+  }
+}
 function renderNotifications() {
   const list = (state.notifications && state.notifications.notifications) || [];
   $("notif-list").innerHTML = list.length
@@ -3162,14 +3340,39 @@ function renderNotifications() {
       '<span style="flex:1"><b>' + esc(n.actor.display_name || "Suiter member") + "</b>" + officialBadge(Boolean(n.actor.is_official)) +
       (n.type === "vibe_post"
         ? ' <span class="muted small">posted in ' + esc(vibeTitleForSlug(n.vibe_slug)) + " " + timeAgo(n.created_at) + " ago</span>"
+        : n.type === "taste_relationship"
+        ? ' <span class="muted small">' + esc(tasteNotifText(n)) + " · " + timeAgo(n.created_at) + " ago</span>"
         : ' <span class="muted small">posted ' + timeAgo(n.created_at) + " ago</span>") +
       (n.post ? '<br><span class="small">' + esc(n.post.excerpt) + "</span>" : "") + "</span>" +
-      (n.post ? '<button class="minibtn" data-open-post="' + esc(n.post.id) + '">View</button>' : "") + "</div>"
+      (n.post
+        ? '<button class="minibtn" data-open-post="' + esc(n.post.id) + '">View</button>'
+        : n.type === "taste_relationship"
+        ? '<button class="minibtn" data-open-rel="' + esc(n.id) + '">View</button>'
+        : "") + "</div>"
     ).join("")
     : '<div class="empty">No notifications yet.<br>Turn on the bell for a family member, or for a Vibe you follow, and the next post will land here.</div>';
   $("notif-list").querySelectorAll("[data-open-post]").forEach((el) => {
     el.addEventListener("click", () => openPost(el.getAttribute("data-open-post")));
   });
+  $("notif-list").querySelectorAll("[data-open-rel]").forEach((el) => {
+    el.addEventListener("click", () => openPairingNotification(el.getAttribute("data-open-rel")));
+  });
+}
+/* A pairing notification's View lands on your own profile, where
+   the Work requests inbox lives. Marking it read never blocks
+   the jump. */
+async function openPairingNotification(notifId) {
+  const target = (state.notifications.notifications || []).find((x) => x.id === notifId && !x.read_at);
+  if (target) {
+    if (state.live) {
+      try { await fn("/api/notifications/read", { method: "POST", body: JSON.stringify({ ids: [target.id] }) }); }
+      catch (e) { /* marking read never blocks the jump */ }
+    }
+    target.read_at = new Date().toISOString();
+    state.notifications.unread_count = Math.max(0, state.notifications.unread_count - 1);
+    renderNotifBadge();
+  }
+  openOwnProfile();
 }
 async function openPost(postId) {
   const target = (state.notifications.notifications || []).find((x) => x.post && x.post.id === postId && !x.read_at);
@@ -4293,6 +4496,78 @@ async function mcPostNow() {
   renderContent();
   toast(isPoll ? "Poll posted." : "Posted.");
 }
+/* Timeline quick composer (full polish pass): the home
+   timeline's own fast path. Text, up to three Vibe tags, and one
+   attachment, posted through the same /api/posts route as the
+   Content-section composer; the Studio button carries the
+   draft to the full creator workspace, exactly like the
+   Content composer's button does. */
+let tcVibeSel = [];
+function renderTcComposer() {
+  const box = $("tc-vibes");
+  if (!box) return;
+  box.innerHTML = vibeCatalog().map((v) =>
+    '<button type="button" class="pick' + (tcVibeSel.includes(v.slug) ? " on" : "") + '" data-tpick="' + esc(v.slug) + '">' + vibeTitleHtml(v) + "</button>"
+  ).join("");
+  box.querySelectorAll("[data-tpick]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const slug = el.getAttribute("data-tpick");
+      const i = tcVibeSel.indexOf(slug);
+      if (i >= 0) tcVibeSel.splice(i, 1);
+      else if (tcVibeSel.length >= 3) { toast("Up to three Vibes per post."); return; }
+      else tcVibeSel.push(slug);
+      renderTcComposer();
+    });
+  });
+  const avatar = $("tc-avatar");
+  if (avatar && state.me && state.me.profile) {
+    avatar.textContent = (String(state.me.profile.display_name || "S").trim()[0] || "S").toUpperCase();
+  }
+  refreshTcStudioLink();
+}
+function refreshTcStudioLink() {
+  const a = $("tc-studio");
+  if (a) a.href = studioHref({ body: $("tc-body").value, vibe_slugs: [...tcVibeSel] });
+}
+function tcAttach() {
+  const url = $("tc-attach-url").value.trim();
+  if (!url) return [];
+  if (!/^https?:\/\//.test(url)) { toast("That link needs to start with http:// or https://"); return null; }
+  const entry = { kind: $("tc-attach-kind").value, url };
+  const alt = $("tc-attach-alt").value.trim();
+  if (alt) entry.alt = alt;
+  return [entry];
+}
+async function tcPostNow() {
+  const text = $("tc-body").value.trim();
+  if (!text) { toast("Write the post first."); return; }
+  const media = tcAttach();
+  if (!media) return;
+  const slugs = [...tcVibeSel];
+  if (state.live) {
+    try {
+      const res = await fn("/api/posts", { method: "POST", body: JSON.stringify({ body: text, vibe_slugs: slugs, media }) });
+      state.feed.posts.unshift(res.post);
+      if (state.content) state.content.published.unshift(res.post);
+    } catch (e) { toast(e.message); return; }
+  } else {
+    state.feed.posts.unshift({
+      id: "fx-tp" + Date.now(),
+      author: { account_id: state.me.account.id, display_name: (state.me.profile || {}).display_name || "You", avatar_url: null, home_location: (state.me.profile || {}).home_location || null, is_official: Boolean(state.me.profile && state.me.profile.is_official) },
+      body: text, media, location_tag: null,
+      vibe_tags: slugs.map((s) => { const v = vibeCatalog().find((x) => x.slug === s); return { slug: s, title: v ? v.title : s, kind: v ? v.kind : "standard" }; }),
+      counts: { likes: 0, comments: 0, shares: 0, saves: 0 }, viewer: { liked: false, saved: false },
+      created_at: new Date().toISOString(), post_type: "standard", pinned: false, pinned_at: null, collaborator: null, poll: null,
+    });
+  }
+  $("tc-body").value = "";
+  $("tc-attach-url").value = "";
+  $("tc-attach-alt").value = "";
+  tcVibeSel = [];
+  renderTcComposer();
+  renderTimeline(state.feed.posts);
+  toast("Posted.");
+}
 async function mcSaveScheduled(status) {
   const text = $("mc-body").value.trim();
   if (!text) { toast("Write the post first."); return; }
@@ -4617,19 +4892,39 @@ async function votePoll(postId, optionId) {
   updatePostEverywhere(post);
   toast("Vote counted.");
 }
+function paintEngagement(post, kind) {
+  const flag = kind === "like" ? "liked" : "saved";
+  const countKey = kind === "like" ? "likes" : "saves";
+  document.querySelectorAll('[data-act="' + kind + '"][data-id="' + post.id + '"]').forEach((b) => {
+    b.classList.toggle("on", Boolean(post.viewer && post.viewer[flag]));
+    b.innerHTML = (kind === "like" ? "&#9829; " : "&#128278; ") + post.counts[countKey];
+  });
+}
+/* Like and save persist (full polish pass): the toggle calls
+   the function's engagement route and paints what the server
+   returns, so the count and the viewer's state survive reloads
+   and match every other reader of the post. */
+async function syncEngagement(post, kind) {
+  const flag = kind === "like" ? "liked" : "saved";
+  const want = !(post.viewer && post.viewer[flag]);
+  try {
+    const res = await fn("/api/posts/" + encodeURIComponent(post.id) + "/" + kind, { method: want ? "POST" : "DELETE" });
+    if (res.viewer) post.viewer = res.viewer;
+    if (res.counts) post.counts = res.counts;
+    paintEngagement(post, kind);
+  } catch (e) { toast(e.message); }
+}
 function toggleAct(el) {
   const kind = el.getAttribute("data-act");
   const post = findPost(el.getAttribute("data-id"));
   if (!post) return;
   if (kind === "like" || kind === "save") {
+    if (state.live) { syncEngagement(post, kind); return; }
     const flag = kind === "like" ? "liked" : "saved";
     const countKey = kind === "like" ? "likes" : "saves";
     post.viewer[flag] = !post.viewer[flag];
     post.counts[countKey] += post.viewer[flag] ? 1 : -1;
-    document.querySelectorAll('[data-act="' + kind + '"][data-id="' + post.id + '"]').forEach((b) => {
-      b.classList.toggle("on", post.viewer[flag]);
-      b.innerHTML = (kind === "like" ? "&#9829; " : "&#128278; ") + post.counts[countKey];
-    });
+    paintEngagement(post, kind);
   } else if (kind === "share") {
     post.counts.shares += 1;
     el.innerHTML = "&#128228; " + post.counts.shares;
@@ -4712,7 +5007,15 @@ async function sendComment(postId) {
       delete state.comments[postId];
       await loadComments(postId);
       renderComments(postId);
-      if (post && !res.held_for_review) post.counts.comments += 1;
+      if (post) {
+        // The count comes from the server's stored total (full
+        // polish pass), never a local guess.
+        if (typeof res.comment_count === "number") post.counts.comments = res.comment_count;
+        else if (!res.held_for_review) post.counts.comments += 1;
+        document.querySelectorAll('[data-act="comment"][data-id="' + post.id + '"]').forEach((b) => {
+          b.innerHTML = "&#128172; " + post.counts.comments;
+        });
+      }
       toast(res.held_for_review ? "Your comment is held for the author's review." : "Comment posted.");
     } catch (e) { toast(e.message); }
     return;
@@ -4849,6 +5152,7 @@ async function loadHome() {
   $("home-avatar").textContent = (String(name).trim()[0] || "S").toUpperCase();
   $("feed-note").textContent = state.live ? "" : "Preview data: sample posts shaped like the live feed.";
   renderVibeRow();
+  renderTcComposer();
   renderTimeline(state.feed.posts);
   await refreshNotificationsQuiet();
   show("scr-home");
@@ -5090,7 +5394,7 @@ $("li-admin-preview").addEventListener("click", (e) => {
   enterHub();
   toast("Previewing as an admin with sample data.");
 });
-$("logout").addEventListener("click", () => { closeSideTab(); state.token = null; state.me = null; show("scr-landing"); });
+$("logout").addEventListener("click", () => { closeSideTab(); clearFeedsSession(); state.token = null; state.me = null; show("scr-landing"); });
 $("home-bell").addEventListener("click", () => loadNotifications());
 $("notif-read-all").addEventListener("click", () => markAllRead());
 $("ct-create").addEventListener("click", () => createDraft());
@@ -5130,6 +5434,8 @@ document.querySelectorAll("#admin-tabs [data-atab]").forEach((el) => {
 $("mc-body").addEventListener("input", refreshMcStudioLink);
 $("ct-body").addEventListener("input", refreshCtStudioLink);
 $("mc-post-now").addEventListener("click", () => mcPostNow());
+$("tc-post").addEventListener("click", () => tcPostNow());
+$("tc-body").addEventListener("input", refreshTcStudioLink);
 $("mc-draft").addEventListener("click", () => mcSaveScheduled("draft"));
 $("mc-schedule").addEventListener("click", () => {
   if (mcEditing && mcEditing.kind === "published") { mcSavePublishedEdit(); return; }
@@ -5177,6 +5483,7 @@ state.me = null;
 state.family = null;
 state.notifications = null;
 show("scr-landing");
+restoreFeedsSession();
 </script>
 </body>
 </html>

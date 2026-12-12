@@ -62,6 +62,8 @@
   .avatar{width:72px;height:72px;border-radius:50%;background:var(--coral);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Montserrat,sans-serif;font-weight:700;font-size:28px;margin:0 auto}
   .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
   .chip{background:var(--sea);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;text-transform:capitalize}
+  .tcatchip{background:var(--sea);border:2px solid transparent;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--ink)}
+  .tcatchip.on{background:var(--coral);border-color:var(--coral);color:#fff}
   .chip.pending{background:#fdf1e3}
   .menuitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow)}
   .menuitem b{font-family:Montserrat,sans-serif;font-size:15px;display:block}
@@ -295,6 +297,11 @@
     <h1 class="center" style="font-size:26px;margin:10px 0 6px">Welcome to Suiter Stays</h1>
     <p class="center muted" style="margin:0 0 22px">One quick question before anything else.<br>Who are you joining as?</p>
     <p class="center" id="role-finish-note" style="display:none;margin:0 0 16px"></p>
+    <div id="role-finish-name-wrap" style="display:none">
+      <label class="f" for="role-finish-name">Your display name</label>
+      <input class="f" id="role-finish-name" autocomplete="name" maxlength="80" placeholder="The name people will see">
+      <p class="small muted" style="margin:6px 0 16px">This is the name your profile shows on every Suiter Stays surface.</p>
+    </div>
     <div class="stack" id="role-list"></div>
     <p class="center small muted" style="margin-top:20px">Already have an account? <a href="#" id="goto-login">Log in</a></p>
     <p class="center small muted" id="mode-note" style="margin-top:6px"></p>
@@ -2010,16 +2017,31 @@ async function recoverBootstrap(email) {
     note.textContent = "Your account exists. One last step: confirm how you will use SuiterStays and we will finish setting up your account.";
     note.style.display = "block";
   }
+  /* Finish-setup asks for the display name (QA accounts run,
+     2026-12-09): without it, profiles silently fell back to the
+     email prefix. The field is prefilled with the best name we
+     have (signup metadata, else the email prefix) and the person
+     can correct it before the role pick completes the bootstrap. */
+  const nameWrap = $("role-finish-name-wrap");
+  if (nameWrap) {
+    nameWrap.style.display = "block";
+    const nameInput = $("role-finish-name");
+    if (nameInput) nameInput.value = state.pendingName || "";
+  }
   show("scr-role");
   return false;
 }
 async function finishSetupWithRole(role) {
   try {
-    await fn("/api/bootstrap", { method: "POST", body: JSON.stringify({ role: role, display_name: state.pendingName || "", created_via_surface: "feeds" }) });
+    const nameInput = $("role-finish-name");
+    const typedName = nameInput ? nameInput.value.trim() : "";
+    await fn("/api/bootstrap", { method: "POST", body: JSON.stringify({ role: role, display_name: typedName || state.pendingName || "", created_via_surface: "feeds" }) });
     clearPendingSetup();
     state.completingSetup = false;
     const note = $("role-finish-note");
     if (note) note.style.display = "none";
+    const nameWrap = $("role-finish-name-wrap");
+    if (nameWrap) nameWrap.style.display = "none";
     state.me = await fn("/api/me");
     loadHome();
   } catch (e) { toast(e.message); }
@@ -2634,24 +2656,34 @@ function renderProfileSections() {
   // (d) The Taste storefront (Phase 6): when this account holds a
   // set-up Taste profile, its business, services, and per-service
   // stories render here, on the one profile every surface shares.
+  // The owner also sees this section before any intake exists: the
+  // backend returns taste null until a taste profile row exists,
+  // and that row is what the intake below creates, so gating the
+  // owner tools on the record itself left Taste accounts with no
+  // intake anywhere (QA role-chain run, 2026-12-09).
   const taste = d.taste || null;
-  if (taste) {
+  const tasteRole = own && ((d.roles || []).some((r) => r.role === "taste") ||
+    ((state.me && state.me.roles) || []).some((r) => r.role === "taste"));
+  if (taste || tasteRole) {
     const tmoney = (c) => "$" + (Number(c) / 100).toFixed(2).replace(/\.00$/, "");
     let t = "";
-    if (taste.business) {
+    if (!taste) {
+      t += '<div class="empty">Your storefront is not set up yet.<br>Add your business below, then your categories and services, and they appear here for hosts and guests.</div>';
+    }
+    if (taste && taste.business) {
       t += '<p style="margin:0 0 6px"><b>' + esc(taste.business.legal_name) + '</b> <span class="pill ' + (taste.vetting_status === "verified" ? "passed" : "pending") + '">' + esc(String(taste.vetting_status || "not started").replace(/_/g, " ")) + "</span></p>";
     }
-    if ((taste.categories || []).length) {
+    if (taste && (taste.categories || []).length) {
       t += '<div class="chips" style="margin:0 0 8px">' + taste.categories.map((c) => '<span class="chip">' + esc(c) + "</span>").join("") + "</div>";
     }
-    if (taste.service_area) t += '<p class="muted small" style="margin:0 0 10px">Serves ' + esc(taste.service_area) + "</p>";
-    const svcs = taste.services || [];
-    t += svcs.length ? svcs.map((sv, i) =>
+    if (taste && taste.service_area) t += '<p class="muted small" style="margin:0 0 10px">Serves ' + esc(taste.service_area) + "</p>";
+    const svcs = (taste && taste.services) || [];
+    t += taste ? (svcs.length ? svcs.map((sv, i) =>
       '<div class="checkrow"><span style="flex:1"><b>' + esc(sv.name) + "</b>" +
       (sv.description ? '<br><span class="muted small">' + esc(sv.description) + "</span>" : "") +
       (sv.story ? '<br><button type="button" class="btn ghost" style="width:auto;padding:6px 12px;margin-top:6px" data-tstory="' + i + '">Read the story</button><span id="tstory-' + i + '" style="display:none;white-space:pre-wrap;font-size:14px;line-height:1.5">' + esc(sv.story) + "</span>" : "") +
       "</span>" + (sv.base_price_cents != null ? '<span class="pill passed">' + tmoney(sv.base_price_cents) + "</span>" : '<span class="pill pending">Priced in the bid</span>') + "</div>"
-    ).join("") : '<div class="empty">No services listed yet.<br>Services and their prices appear here as the Taste adds them.</div>';
+    ).join("") : '<div class="empty">No services listed yet.<br>Services and their prices appear here as the Taste adds them.</div>') : "";
     if (!own && state.me) {
       t += '<div style="height:12px"></div><button class="btn" id="pv-pitch">Pitch this Taste to a host</button><div id="pitch-box"></div>';
     }
@@ -2665,7 +2697,7 @@ function renderProfileSections() {
   }));
   const pitchBtn = $("pv-pitch");
   if (pitchBtn && taste) pitchBtn.addEventListener("click", () => openPitch(taste.account_id));
-  if (own && taste) renderTasteOwn(taste);
+  if (own && (taste || tasteRole)) renderTasteOwn(taste);
 }
 /* ---------------- Tastes (Phase 6) ----------------
    The pitch is the guest door: anyone can pitch a Taste to a host
@@ -2729,26 +2761,156 @@ async function openPitch(tasteAccountId) {
 /* The Taste owner's side of the machine, on their own profile:
    add a service, and work the requests hosts send (bid, approve,
    negotiate, decline, end) without leaving Feeds. */
+/* The Taste owner's working panel: business intake, categories
+   and service area, and the services list with per-service edit.
+   It renders whether or not a taste record exists yet, because
+   submitting the business is what creates the record. Statuses
+   are read from the backend response and stated plainly: a
+   submitted business opens vetting at in_review, and the EIN
+   shows as verified only when the backend returns it verified. */
+const TASTE_CATEGORIES = [
+  { key: "adventure", label: "Adventure" },
+  { key: "food", label: "Food" },
+  { key: "wellness", label: "Wellness" },
+  { key: "other", label: "Other" },
+];
+function localTaste() {
+  if (!state.profileData) state.profileData = {};
+  if (!state.profileData.taste) {
+    state.profileData.taste = {
+      account_id: state.me && state.me.account ? state.me.account.id : "fixture",
+      business: null, categories: [], service_area: null,
+      vetting_status: "not_started", services: [],
+    };
+  }
+  return state.profileData.taste;
+}
+function tasteServiceEditHtml(sv) {
+  const dollars = sv.base_price_cents != null ? String(Math.round(sv.base_price_cents / 100)) : "";
+  return '<div class="card" style="margin-bottom:10px">' +
+    '<label class="f" for="tsvc-name-' + sv.id + '">Service name</label><input class="f" id="tsvc-name-' + sv.id + '" maxlength="120" value="' + esc(sv.name || "") + '">' +
+    '<label class="f" for="tsvc-desc-' + sv.id + '">Description</label><textarea class="f" id="tsvc-desc-' + sv.id + '" rows="2" maxlength="1000">' + esc(sv.description || "") + "</textarea>" +
+    '<label class="f" for="tsvc-price-' + sv.id + '">Price in dollars (optional)</label><input class="f" id="tsvc-price-' + sv.id + '" type="number" min="0" step="1" value="' + dollars + '">' +
+    '<label class="f" for="tsvc-story-' + sv.id + '">Story for this service (optional)</label><textarea class="f" id="tsvc-story-' + sv.id + '" rows="3" maxlength="5000">' + esc(sv.story || "") + "</textarea>" +
+    '<div style="height:10px"></div><button class="btn secondary" data-tsvc-save="' + sv.id + '">Save service</button></div>';
+}
 async function renderTasteOwn(taste) {
   const hostEl = $("taste-own");
   if (!hostEl) return;
+  const t = taste || null;
+  const biz = (t && t.business) || null;
+  const cats = (t && t.categories) || [];
+  const svcs = (t && t.services) || [];
+  const vetting = t ? String(t.vetting_status || "not_started").replace(/_/g, " ") : "not started";
+  const bizStatus = !biz
+    ? "No business on file yet. Adding your business opens your vetting record. Nothing about a business shows as verified until the platform checks it."
+    : "Vetting: " + vetting + ". EIN check: " + (biz.ein_verified ? "verified." : "not verified yet.");
   hostEl.innerHTML =
+    '<h4 style="margin:16px 0 4px">Your business</h4>' +
+    '<p class="muted small" id="tbiz-status" style="margin:0 0 8px">' + esc(bizStatus) + "</p>" +
+    '<label class="f" for="tbiz-name">Business legal name</label><input class="f" id="tbiz-name" maxlength="200" value="' + esc(biz ? biz.legal_name || "" : "") + '">' +
+    '<label class="f" for="tbiz-ein">EIN last 4 digits</label><input class="f" id="tbiz-ein" maxlength="4" inputmode="numeric" value="' + esc(biz ? biz.ein_last4 || "" : "") + '">' +
+    '<div style="height:10px"></div><button class="btn secondary" id="tbiz-save">Save business</button>' +
+    '<h4 style="margin:18px 0 4px">Categories and service area</h4>' +
+    '<div class="chips" id="tcat-chips" style="justify-content:flex-start">' +
+    TASTE_CATEGORIES.map((c) => '<button type="button" class="tcatchip' + (cats.includes(c.key) ? " on" : "") + '" data-tcat="' + c.key + '">' + c.label + "</button>").join("") + "</div>" +
+    '<label class="f" for="taste-area">Service area</label><input class="f" id="taste-area" maxlength="200" placeholder="City, county, or region" value="' + esc((t && t.service_area) || "") + '">' +
+    '<div style="height:10px"></div><button class="btn secondary" id="taste-save">Save categories and area</button>' +
+    '<h4 style="margin:18px 0 4px">Your services</h4><div id="tsvc-list">' +
+    (svcs.length ? svcs.map((sv) => tasteServiceEditHtml(sv)).join("") : '<div class="empty">No services yet.<br>Add your first service below.</div>') + "</div>" +
     '<h4 style="margin:16px 0 4px">Add a service</h4>' +
     '<label class="f" for="ts-name">Service name</label><input class="f" id="ts-name" maxlength="120">' +
+    '<label class="f" for="ts-desc">Description</label><textarea class="f" id="ts-desc" rows="3" maxlength="1000"></textarea>' +
     '<label class="f" for="ts-price">Price in dollars (optional, it can live in your bid)</label><input class="f" id="ts-price" type="number" min="0" step="1">' +
     '<div style="height:10px"></div><button class="btn secondary" id="ts-add">Add service</button>' +
     '<h4 style="margin:18px 0 4px">Work requests</h4><div id="taste-inbox"><p class="muted small">Loading...</p></div>';
-  $("ts-add").addEventListener("click", async () => {
-    const name = $("ts-name").value.trim();
-    if (!name) { toast("Name the service first."); return; }
-    const dollars = Number($("ts-price").value);
-    try {
-      await fn("/api/me/taste/services", { method: "POST", body: JSON.stringify({ name, base_price_cents: dollars > 0 ? Math.round(dollars * 100) : undefined }) });
-      toast("Service added. Give it a story in Studio.");
-      openOwnProfile();
-    } catch (e) { toast(e.message); }
-  });
-  loadTasteInbox(taste);
+  hostEl.querySelectorAll("[data-tcat]").forEach((el) => el.addEventListener("click", () => el.classList.toggle("on")));
+  $("tbiz-save").addEventListener("click", saveTasteBusiness);
+  $("taste-save").addEventListener("click", saveTasteCategories);
+  $("ts-add").addEventListener("click", addTasteService);
+  hostEl.querySelectorAll("[data-tsvc-save]").forEach((el) => el.addEventListener("click", () => saveTasteService(el.getAttribute("data-tsvc-save"))));
+  loadTasteInbox(t || { services: [] });
+}
+async function saveTasteBusiness() {
+  const legal_name = $("tbiz-name").value.trim();
+  const ein_last4 = $("tbiz-ein").value.trim();
+  if (!legal_name) { toast("Add your business legal name first."); return; }
+  if (!/^\d{4}$/.test(ein_last4)) { toast("Add the last 4 digits of your EIN."); return; }
+  if (!state.live) {
+    const t = localTaste();
+    t.business = { id: (t.business && t.business.id) || "fx-biz", legal_name, ein_last4, ein_verified: false, status: "pending" };
+    if (t.vetting_status === "not_started") t.vetting_status = "in_review";
+    toast("Business saved in preview mode.");
+    renderProfile();
+    return;
+  }
+  try {
+    await fn("/api/me/taste/business", { method: "POST", body: JSON.stringify({ legal_name, ein_last4 }) });
+    toast("Business saved. Your vetting record is in review; nothing shows as verified until the checks pass.");
+    openOwnProfile();
+  } catch (e) { toast(e.message); }
+}
+async function saveTasteCategories() {
+  const categories = Array.from(document.querySelectorAll("#tcat-chips [data-tcat].on")).map((el) => el.getAttribute("data-tcat"));
+  const area = $("taste-area").value.trim();
+  if (!state.live) {
+    const t = localTaste();
+    t.categories = categories;
+    t.service_area = area || null;
+    toast("Saved in preview mode.");
+    renderProfile();
+    return;
+  }
+  try {
+    await fn("/api/me/taste", { method: "PUT", body: JSON.stringify({ categories, service_area: area === "" ? null : area }) });
+    toast("Categories and service area saved.");
+    openOwnProfile();
+  } catch (e) { toast(e.message); }
+}
+async function addTasteService() {
+  const name = $("ts-name").value.trim();
+  if (!name) { toast("Name the service first."); return; }
+  const description = $("ts-desc").value.trim();
+  const dollars = Number($("ts-price").value);
+  const base_price_cents = dollars > 0 ? Math.round(dollars * 100) : undefined;
+  if (!state.live) {
+    const t = localTaste();
+    t.services = (t.services || []).concat([{ id: "fx-svc-" + Date.now(), name, description: description || null, base_price_cents: base_price_cents ?? null, story: null, status: "active", sort: (t.services || []).length }]);
+    toast("Service added in preview mode.");
+    renderProfile();
+    return;
+  }
+  try {
+    await fn("/api/me/taste/services", { method: "POST", body: JSON.stringify({ name, description: description || undefined, base_price_cents }) });
+    toast("Service added.");
+    openOwnProfile();
+  } catch (e) { toast(e.message); }
+}
+async function saveTasteService(id) {
+  const name = $("tsvc-name-" + id).value.trim();
+  if (!name) { toast("A service needs a name."); return; }
+  const description = $("tsvc-desc-" + id).value.trim();
+  const priceRaw = $("tsvc-price-" + id).value;
+  const story = $("tsvc-story-" + id).value;
+  const payload = {
+    name,
+    description: description || null,
+    base_price_cents: priceRaw === "" ? null : Math.round(Number(priceRaw) * 100),
+    story: story.trim() ? story : null,
+  };
+  if (!state.live) {
+    const t = localTaste();
+    const sv = (t.services || []).find((s) => s.id === id);
+    if (sv) Object.assign(sv, payload);
+    toast("Service saved in preview mode.");
+    renderProfile();
+    return;
+  }
+  try {
+    await fn("/api/me/taste/services/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(payload) });
+    toast("Service saved.");
+    openOwnProfile();
+  } catch (e) { toast(e.message); }
 }
 async function loadTasteInbox(taste) {
   const box = $("taste-inbox");

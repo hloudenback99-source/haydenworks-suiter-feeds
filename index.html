@@ -704,6 +704,33 @@
     </div>
     <div style="height:14px"></div>
     <div class="card">
+      <h3 style="margin:0 0 4px">Clips</h3>
+      <p class="muted small" style="margin:0">Finished clips supplied for the Vibe personas wait here for a per-clip decision. A clip can be approved only when its source is in the registry below and not denied; the bar is a rubric score of 70, and approving below it takes an explicit override. Approving queues the persona's post for the next daily slot.</p>
+      <div id="admin-clips" style="margin-top:14px"></div>
+      <h4 style="margin:18px 0 4px;font-size:15px">Source registry</h4>
+      <p class="muted small" style="margin:0">One record per source creator, under Notice and Proceed: TERMS, GRANTED, NOTICE SENT, NO DENIAL, or DENIED. Silence is never permission, and DENIED is permanent.</p>
+      <div id="admin-clip-sources" style="margin-top:10px"></div>
+      <label class="f" for="cs-name">Creator name</label>
+      <input class="f" id="cs-name" maxlength="120" placeholder="Creator or channel name">
+      <label class="f" for="cs-platform">Platform</label>
+      <input class="f" id="cs-platform" maxlength="60" placeholder="YouTube, TikTok, Instagram">
+      <label class="f" for="cs-url">Profile link</label>
+      <input class="f" id="cs-url" maxlength="1000" placeholder="https://">
+      <label class="f" for="cs-status">Status</label>
+      <select class="f" id="cs-status">
+        <option>TERMS</option>
+        <option>GRANTED</option>
+        <option>NOTICE SENT</option>
+        <option>NO DENIAL</option>
+        <option>DENIED</option>
+      </select>
+      <label class="f" for="cs-notes">Notes (optional)</label>
+      <input class="f" id="cs-notes" maxlength="2000" placeholder="What the terms say, when notice went out">
+      <div style="height:14px"></div>
+      <button class="btn secondary" id="cs-add">Add source</button>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card">
       <h3 style="margin:0 0 4px">Flagged content</h3>
       <p class="muted small" style="margin:0">Flags raised by personas (and held here for a person to judge). Flagging never removes a post; reviewing is a human call.</p>
       <div id="admin-flags" style="margin-top:14px"></div>
@@ -1222,6 +1249,17 @@ const FIXTURE_SWEETER_POST = {
 /* Vibe Persona fixtures (GET /api/admin/personas shape, migration
    017): one AI guide per Vibe. The twelve standard Vibes are active;
    the six Taste personas are dormant until Tastes launch. */
+/* Preview fixtures for the Clips section (migration 026), shaped
+   exactly like the clip route payloads: one candidate ready to
+   approve, one under the bar, and the registry rows behind them. */
+const FIXTURE_CLIP_SOURCES = [
+  { id: "fx-src-1", platform: "YouTube", creator_name: "Kara and Nate", profile_url: "https://youtube.com/@karaandnate", status: "NOTICE SENT", notice_sent_at: "2026-12-12T15:00:00Z", notes: "Notice sent to the public business contact.", created_by: "fx-admin", created_at: "2026-12-12T15:00:00Z", updated_at: "2026-12-12T15:00:00Z" },
+  { id: "fx-src-2", platform: "TikTok", creator_name: "Coastal Cabins Co", profile_url: "https://tiktok.com/@coastalcabinsco", status: "GRANTED", notice_sent_at: null, notes: null, created_by: "fx-admin", created_at: "2026-12-11T15:00:00Z", updated_at: "2026-12-11T15:00:00Z" },
+];
+const FIXTURE_CLIP_CANDIDATES = [
+  { id: "fx-cand-1", persona_profile_id: "fx-prof-beach", vibe_slug: "beach-getaway", source_id: "fx-src-1", source_url: "https://youtube.com/watch?v=fixture1", source_views: 2100000, source_observed_on: "2026-12-11", rubric_score: 86, checklist: { framing_hook: true, commentary_layer: true, structural_recut: true, channel_identity: true, attribution: true }, clip_media_url: "https://cdn.example.com/clips/beach-reveal.mp4", poster_url: "https://cdn.example.com/clips/beach-reveal.jpg", caption: "Marina here. A beach house reveal worth the watch, priced and placed in the caption over on the source.", vibe_tags: ["beach-getaway"], status: "candidate", scheduled_post_id: null, created_by: "fx-admin", created_at: "2026-12-12T16:00:00Z", updated_at: "2026-12-12T16:00:00Z", source_status: "NOTICE SENT", persona_display_name: "Marina" },
+  { id: "fx-cand-2", persona_profile_id: "fx-prof-cabins", vibe_slug: "cozy-cabins", source_id: "fx-src-2", source_url: "https://tiktok.com/@coastalcabinsco/video/1", source_views: 640000, source_observed_on: "2026-12-11", rubric_score: 64, checklist: { framing_hook: true, commentary_layer: true, structural_recut: true, channel_identity: true, attribution: true }, clip_media_url: "https://cdn.example.com/clips/cabin-tour.mp4", poster_url: null, caption: "Ember here. A tiny cabin tour with a fireplace finish.", vibe_tags: ["cozy-cabins"], status: "candidate", scheduled_post_id: null, created_by: "fx-admin", created_at: "2026-12-12T16:30:00Z", updated_at: "2026-12-12T16:30:00Z", source_status: "GRANTED", persona_display_name: "Ember" },
+];
 const FIXTURE_PERSONAS = [
   {
     "vibe_slug": "sweet-summer",
@@ -2323,6 +2361,7 @@ async function loadAdmin() {
   }
   renderAdminContent();
   await loadPersonas();
+  await loadClips();
   show("scr-admin");
 }
 async function saveOfficial() {
@@ -3372,6 +3411,176 @@ async function publishDueNow() {
   } catch (e) { toast(e.message); }
 }
 
+/* Vibes Clipping admin (Hayden's approval, 2026-12-12; migration
+   026): the clip candidate queue and the source registry. Every
+   decision here is per-clip. Approve runs the function's gates:
+   the source must be registered and not denied (that refusal has
+   no override), and a clip under the 70 point rubric bar shows an
+   Approve anyway button that sends the explicit override. The
+   registry edits a source's status in place; the vocabulary is
+   the Notice and Proceed set, and silence is never one of the
+   statuses. */
+const CLIP_STATUSES = ["TERMS", "GRANTED", "NOTICE SENT", "NO DENIAL", "DENIED"];
+function clipStatusPill(status) {
+  if (status === "DENIED") return '<span class="pill failed">DENIED</span>';
+  if (status === "GRANTED" || status === "NO DENIAL") return '<span class="pill passed">' + esc(status) + "</span>";
+  if (status) return '<span class="pill pending">' + esc(status) + "</span>";
+  return '<span class="pill failed">No registry record</span>';
+}
+function clipErrorWords(code) {
+  if (code === "source_not_clear") return "That clip's source is denied or missing from the registry, so it cannot be approved.";
+  if (code === "below_threshold") return "That clip is under the 70 point bar. Use Approve anyway to override it.";
+  if (code === "invalid_status") return "That clip has already been decided.";
+  return code;
+}
+function clipCandidateHtml(c) {
+  const who = (c.persona_display_name || "Persona") + " · " + personaVibeTitle(c.vibe_slug);
+  const score = typeof c.rubric_score === "number" ? c.rubric_score : 0;
+  const statePill = c.status === "approved" ? '<span class="pill passed">Approved</span>'
+    : c.status === "published" ? '<span class="pill">Published</span>'
+    : c.status === "rejected" ? '<span class="pill failed">Rejected</span>'
+    : '<span class="pill pending">Candidate</span>';
+  let actions = "";
+  if (c.status === "candidate") {
+    actions = (score >= 70
+      ? '<button class="minibtn primary" data-clip-approve="' + esc(c.id) + '">Approve</button>'
+      : '<button class="minibtn primary" data-clip-approve-override="' + esc(c.id) + '">Approve anyway</button>') +
+      '<button class="minibtn" data-clip-reject="' + esc(c.id) + '">Reject</button>';
+  }
+  return '<div class="checkrow"><span style="flex:1">' + statePill + ' <b>' + esc(who) + "</b><br>" +
+    '<span class="small">' + esc(c.caption || "") + "</span><br>" +
+    '<span class="muted small">Score ' + score + " of 100" + (score < 70 && c.status === "candidate" ? ", under the 70 point bar" : "") + "</span> " + clipStatusPill(c.source_status) +
+    '<br><span class="muted small"><a href="' + esc(c.source_url || "#") + '" target="_blank" rel="noopener">Source clip</a> · ' +
+    esc(Number(c.source_views || 0).toLocaleString()) + " views, seen " + esc(c.source_observed_on || "") + "</span></span>" +
+    (actions ? '<span style="display:flex;gap:6px;flex-wrap:wrap">' + actions + "</span>" : "") + "</div>";
+}
+function renderClips() {
+  const box = $("admin-clips");
+  if (!box) return;
+  const rows = state.clipCandidates || [];
+  box.innerHTML = rows.length
+    ? rows.map(clipCandidateHtml).join("")
+    : '<div class="empty">No clips waiting.<br>Supplied clips land here for a decision before anything posts.</div>';
+  box.querySelectorAll("[data-clip-approve]").forEach((el) => {
+    el.addEventListener("click", () => guard(el, () => approveClip(el.getAttribute("data-clip-approve"), false)));
+  });
+  box.querySelectorAll("[data-clip-approve-override]").forEach((el) => {
+    el.addEventListener("click", () => guard(el, () => approveClip(el.getAttribute("data-clip-approve-override"), true)));
+  });
+  box.querySelectorAll("[data-clip-reject]").forEach((el) => {
+    el.addEventListener("click", () => guard(el, () => rejectClip(el.getAttribute("data-clip-reject"))));
+  });
+  renderClipSources();
+}
+function renderClipSources() {
+  const box = $("admin-clip-sources");
+  if (!box) return;
+  const rows = state.clipSources || [];
+  box.innerHTML = rows.length
+    ? rows.map((s) =>
+      '<div class="checkrow"><span style="flex:1"><b>' + esc(s.creator_name || "") + '</b> <span class="muted small">' + esc(s.platform || "") + "</span><br>" +
+      '<span class="muted small"><a href="' + esc(s.profile_url || "#") + '" target="_blank" rel="noopener">' + esc(s.profile_url || "") + "</a></span>" +
+      (s.notes ? '<br><span class="small">' + esc(s.notes) + "</span>" : "") + "</span>" +
+      '<select class="f" style="width:150px;flex:0 0 auto" data-cs-status="' + esc(s.id) + '" aria-label="Registry status for ' + esc(s.creator_name || "this source") + '">' +
+      CLIP_STATUSES.map((st) => "<option" + (st === s.status ? " selected" : "") + ">" + st + "</option>").join("") +
+      '</select><button class="minibtn" data-cs-save="' + esc(s.id) + '">Save</button></div>'
+    ).join("")
+    : '<div class="empty">No sources registered yet.<br>Add the first creator below.</div>';
+  box.querySelectorAll("[data-cs-save]").forEach((el) => {
+    el.addEventListener("click", () => guard(el, () => saveClipSourceStatus(el)));
+  });
+}
+async function loadClips() {
+  if (state.live) {
+    try {
+      const [cc, cs] = await Promise.all([fn("/api/admin/clip-candidates"), fn("/api/admin/clip-sources")]);
+      state.clipCandidates = cc.clip_candidates || [];
+      state.clipSources = cs.clip_sources || [];
+    } catch (e) { toast(e.message); state.clipCandidates = state.clipCandidates || []; state.clipSources = state.clipSources || []; }
+  } else {
+    if (!state.clipCandidates) state.clipCandidates = JSON.parse(JSON.stringify(FIXTURE_CLIP_CANDIDATES));
+    if (!state.clipSources) state.clipSources = JSON.parse(JSON.stringify(FIXTURE_CLIP_SOURCES));
+  }
+  renderClips();
+}
+async function approveClip(id, override) {
+  const row = (state.clipCandidates || []).find((c) => c.id === id);
+  if (!row) return;
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/clip-candidates/" + encodeURIComponent(id) + "/approve", {
+        method: "POST", body: JSON.stringify(override ? { override: true } : {}),
+      });
+      Object.assign(row, res.clip_candidate);
+    } catch (e) { toast(clipErrorWords(e.message)); return; }
+  } else {
+    row.status = "approved";
+    row.scheduled_post_id = "fx-sched-clip-" + Date.now();
+  }
+  renderClips();
+  toast("Clip approved. It publishes at its scheduled time.");
+}
+async function rejectClip(id) {
+  const row = (state.clipCandidates || []).find((c) => c.id === id);
+  if (!row) return;
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/clip-candidates/" + encodeURIComponent(id), {
+        method: "PATCH", body: JSON.stringify({ status: "rejected" }),
+      });
+      Object.assign(row, res.clip_candidate);
+    } catch (e) { toast(clipErrorWords(e.message)); return; }
+  } else { row.status = "rejected"; }
+  renderClips();
+  toast("Clip rejected. It will not post.");
+}
+async function saveClipSourceStatus(btn) {
+  const id = btn.getAttribute("data-cs-save");
+  const row = (state.clipSources || []).find((s) => s.id === id);
+  if (!row) return;
+  const wrap = btn.closest(".checkrow");
+  const sel = wrap ? wrap.querySelector("select") : null;
+  const status = sel ? sel.value : row.status;
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/clip-sources/" + encodeURIComponent(id), {
+        method: "PATCH", body: JSON.stringify({ status }),
+      });
+      Object.assign(row, res.clip_source);
+    } catch (e) { toast(e.message); return; }
+  } else { row.status = status; }
+  renderClipSources();
+  toast("Registry updated: " + row.creator_name + " is now " + status + ".");
+}
+async function addClipSource() {
+  const payload = {
+    creator_name: $("cs-name").value.trim(),
+    platform: $("cs-platform").value.trim(),
+    profile_url: $("cs-url").value.trim(),
+    status: $("cs-status").value,
+    notes: $("cs-notes").value.trim() || null,
+  };
+  if (!payload.creator_name || !payload.platform || !payload.profile_url) {
+    toast("Name the creator, their platform, and their profile link first.");
+    return;
+  }
+  if (state.live) {
+    try {
+      const res = await fn("/api/admin/clip-sources", { method: "POST", body: JSON.stringify(payload) });
+      state.clipSources = [res.clip_source, ...(state.clipSources || [])];
+    } catch (e) { toast(e.message); return; }
+  } else {
+    state.clipSources = [{
+      id: "fx-src-" + Date.now(), created_by: "fx-admin",
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      notice_sent_at: null, ...payload,
+    }, ...(state.clipSources || [])];
+  }
+  $("cs-name").value = ""; $("cs-platform").value = ""; $("cs-url").value = ""; $("cs-notes").value = "";
+  renderClipSources();
+  toast("Source added to the registry.");
+}
+
 /* Vibe Personas admin (Hayden, 2026-12-04; migration 017): one AI
    guide per Vibe, managed from here. The list shows every persona
    with its queue counts and a pause toggle. Managing one persona
@@ -4281,17 +4490,24 @@ function timeAgo(iso) {
   return Math.floor(secs / 86400) + "d";
 }
 function mediaHtml(m) {
+  const kind = m.kind || m.type;
   if (m.url) {
-    const inner = m.kind === "video"
-      ? '<video src="' + esc(m.url) + '" muted playsinline preload="metadata" aria-label="' + esc(m.alt || "Post video") + '"></video>'
-      : '<img src="' + esc(m.url) + '" alt="' + esc(m.alt || "Post photo") + '">';
-    return '<div class="postmedia" style="aspect-ratio:' + (m.kind === "video" ? "4/5" : "4/3") + '">' + inner +
-      (m.kind === "video" ? '<span class="playbadge">&#9654; Video</span>' : "") + "</div>";
+    if (kind === "video") {
+      // Clipping pass (2026-12-12): a real video renders as a
+      // native player, controls and all, with the item's poster
+      // frame when it carries one and playsinline so it plays in
+      // place, sized like the photo media around it.
+      const poster = m.poster_url || m.poster;
+      return '<div class="postmedia" style="aspect-ratio:4/5"><video src="' + esc(m.url) + '" controls playsinline preload="metadata"' +
+        (poster ? ' poster="' + esc(poster) + '"' : "") +
+        ' aria-label="' + esc(m.alt || "Post video") + '"></video></div>';
+    }
+    return '<div class="postmedia" style="aspect-ratio:4/3"><img src="' + esc(m.url) + '" alt="' + esc(m.alt || "Post photo") + '"></div>';
   }
   const g = "linear-gradient(135deg," + (m.gradient_from || "#63D2B6") + "," + (m.gradient_to || "#2E7D6B") + ")";
-  return '<div class="postmedia"><div class="frame" style="background:' + g + ";aspect-ratio:" + (m.kind === "video" ? "4/5" : "4/3") + '">' +
+  return '<div class="postmedia"><div class="frame" style="background:' + g + ";aspect-ratio:" + (kind === "video" ? "4/5" : "4/3") + '">' +
     '<span class="glyph">' + (m.glyph || "&#127968;") + '</span><span class="cap">' + esc(m.alt || "") + "</span></div>" +
-    (m.kind === "video" ? '<span class="playbadge">&#9654; Video</span>' : "") + "</div>";
+    (kind === "video" ? '<span class="playbadge">&#9654; Video</span>' : "") + "</div>";
 }
 function pollHtml(p) {
   const poll = p.poll;
@@ -4866,6 +5082,7 @@ $("landing-discover").addEventListener("click", () => show("scr-role"));
 $("su-go").addEventListener("click", guarded(doSignup));
 $("li-go").addEventListener("click", guarded(doLogin));
 $("ad-save").addEventListener("click", saveOfficial);
+$("cs-add").addEventListener("click", guarded(addClipSource));
 if (!state.live) { $("li-admin-preview-wrap").style.display = ""; }
 $("li-admin-preview").addEventListener("click", (e) => {
   e.preventDefault();

@@ -1929,6 +1929,31 @@ function toast(msg) {
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+/* In-flight guard for primary actions. The first click disables the
+   button and shows a busy label until the action settles, so a slow
+   response cannot look like a dead click or submit the same action
+   twice. Buttons with element children are disabled without changing
+   their markup. */
+function guard(btn, fn) {
+  if (!btn || btn.disabled) return;
+  const plainText = btn.children.length === 0;
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.setAttribute("aria-busy", "true");
+  if (plainText) btn.textContent = "One moment...";
+  const done = () => {
+    btn.disabled = false;
+    btn.removeAttribute("aria-busy");
+    if (plainText) btn.textContent = label;
+  };
+  let result;
+  try { result = fn(); } catch (e) { done(); throw e; }
+  if (result && typeof result.then === "function") result.then(done, done);
+  else done();
+}
+function guarded(fn) {
+  return function (event) { guard(event && event.currentTarget, fn); };
+}
 
 async function authPost(path, body) {
   const r = await fetch(DEPLOY.supabaseUrl + "/auth/v1" + path, {
@@ -2792,7 +2817,8 @@ function tasteServiceEditHtml(sv) {
     '<label class="f" for="tsvc-desc-' + sv.id + '">Description</label><textarea class="f" id="tsvc-desc-' + sv.id + '" rows="2" maxlength="1000">' + esc(sv.description || "") + "</textarea>" +
     '<label class="f" for="tsvc-price-' + sv.id + '">Price in dollars (optional)</label><input class="f" id="tsvc-price-' + sv.id + '" type="number" min="0" step="1" value="' + dollars + '">' +
     '<label class="f" for="tsvc-story-' + sv.id + '">Story for this service (optional)</label><textarea class="f" id="tsvc-story-' + sv.id + '" rows="3" maxlength="5000">' + esc(sv.story || "") + "</textarea>" +
-    '<div style="height:10px"></div><button class="btn secondary" data-tsvc-save="' + sv.id + '">Save service</button></div>';
+    '<div style="height:10px"></div><button class="btn secondary" data-tsvc-save="' + sv.id + '">Save service</button> ' +
+    '<button class="btn ghost" data-tsvc-del="' + sv.id + '">Delete service</button></div>';
 }
 async function renderTasteOwn(taste) {
   const hostEl = $("taste-own");
@@ -2825,10 +2851,11 @@ async function renderTasteOwn(taste) {
     '<div style="height:10px"></div><button class="btn secondary" id="ts-add">Add service</button>' +
     '<h4 style="margin:18px 0 4px">Work requests</h4><div id="taste-inbox"><p class="muted small">Loading...</p></div>';
   hostEl.querySelectorAll("[data-tcat]").forEach((el) => el.addEventListener("click", () => el.classList.toggle("on")));
-  $("tbiz-save").addEventListener("click", saveTasteBusiness);
-  $("taste-save").addEventListener("click", saveTasteCategories);
-  $("ts-add").addEventListener("click", addTasteService);
-  hostEl.querySelectorAll("[data-tsvc-save]").forEach((el) => el.addEventListener("click", () => saveTasteService(el.getAttribute("data-tsvc-save"))));
+  $("tbiz-save").addEventListener("click", guarded(saveTasteBusiness));
+  $("taste-save").addEventListener("click", guarded(saveTasteCategories));
+  $("ts-add").addEventListener("click", guarded(addTasteService));
+  hostEl.querySelectorAll("[data-tsvc-save]").forEach((el) => el.addEventListener("click", (event) => guard(event.currentTarget, () => saveTasteService(el.getAttribute("data-tsvc-save")))));
+  hostEl.querySelectorAll("[data-tsvc-del]").forEach((el) => el.addEventListener("click", (event) => guard(event.currentTarget, () => deleteTasteService(el.getAttribute("data-tsvc-del")))));
   loadTasteInbox(t || { services: [] });
 }
 async function saveTasteBusiness() {
@@ -2881,9 +2908,13 @@ async function addTasteService() {
     return;
   }
   try {
-    await fn("/api/me/taste/services", { method: "POST", body: JSON.stringify({ name, description: description || undefined, base_price_cents }) });
+    const r = await fn("/api/me/taste/services", { method: "POST", body: JSON.stringify({ name, description: description || undefined, base_price_cents }) });
+    if (r && r.service) {
+      const t = localTaste();
+      t.services = (t.services || []).filter((s) => s.id !== r.service.id).concat([r.service]);
+    }
     toast("Service added.");
-    openOwnProfile();
+    renderProfile();
   } catch (e) { toast(e.message); }
 }
 async function saveTasteService(id) {
@@ -2910,6 +2941,22 @@ async function saveTasteService(id) {
     await fn("/api/me/taste/services/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(payload) });
     toast("Service saved.");
     openOwnProfile();
+  } catch (e) { toast(e.message); }
+}
+async function deleteTasteService(id) {
+  if (!state.live) {
+    const t = localTaste();
+    t.services = (t.services || []).filter((s) => s.id !== id);
+    toast("Service deleted in preview mode.");
+    renderProfile();
+    return;
+  }
+  try {
+    await fn("/api/me/taste/services/" + encodeURIComponent(id), { method: "DELETE" });
+    const t = localTaste();
+    t.services = (t.services || []).filter((s) => s.id !== id);
+    toast("Service deleted.");
+    renderProfile();
   } catch (e) { toast(e.message); }
 }
 async function loadTasteInbox(taste) {
@@ -4816,8 +4863,8 @@ document.querySelectorAll("[data-back]").forEach((el) => {
 $("goto-login").addEventListener("click", (e) => { e.preventDefault(); show("scr-login"); });
 $("landing-login").addEventListener("click", () => show("scr-login"));
 $("landing-discover").addEventListener("click", () => show("scr-role"));
-$("su-go").addEventListener("click", doSignup);
-$("li-go").addEventListener("click", doLogin);
+$("su-go").addEventListener("click", guarded(doSignup));
+$("li-go").addEventListener("click", guarded(doLogin));
 $("ad-save").addEventListener("click", saveOfficial);
 if (!state.live) { $("li-admin-preview-wrap").style.display = ""; }
 $("li-admin-preview").addEventListener("click", (e) => {
